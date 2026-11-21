@@ -101,15 +101,43 @@ Annotations persist per page and restore on reload. Hash-only changes keep the c
 | Key | Action |
 |---|---|
 | **C** | Toggle comment mode |
+| **T** | Toggle Tune (live style editing) |
 | **A** | Copy all annotations |
 | **Shift+A** | Copy all & clear |
 | **XXX** | Delete all annotations |
 | **Z** | Undo delete (5s window) |
 | **Esc** | Close / exit comment mode |
 
+### Sidebar and Tune
+
+While Agimut is open it shows one sidebar: the inspector on top, all toolbar buttons pinned at the bottom. Drag it by its header (or the footer's empty area) and it snaps to the nearest left or right edge. The chevron collapses it to the toolbar row; the up arrow in the footer expands it again. Position and collapsed state are remembered.
+
+Tune (the inspector) is the default tool: with comment and draw off, clicking an element inspects it. **T** switches back to it from another tool.
+
+- **Spacing:** padding and margin (linked or per side), gap for flex and grid, with a box-model overlay while you edit
+- **Size, layout, typography, appearance:** width/height/min/max, display, direction, align, justify, wrap, grid columns, font size/weight, line height, letter spacing, alignment, color, fill, radius, border, opacity, shadow
+- **Controls:** drag a label to scrub, Arrow Up/Down to step (Shift x10, Alt x0.1), click the unit to switch px/rem/%
+- **Undo:** Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z inside Tune. The orange dot resets one property; the header button resets the element
+- **Tokens and utilities:** when a value matches a CSS custom property on `:root`/`html`/`body`, Tune suggests it (click to use it). Elements styled with Tailwind-like classes also get the matching utility (`p-4`, `gap-2`, `rounded-lg`, `text-sm`)
+
+Previews are inline `!important` styles on the target only. They are removed when the toolbar closes and come back on open or reload. **A** copies them in the same prompt as notes and drawings:
+
+```
+Style changes (previewed live in the browser with Agimut Tune, not saved to source):
+S1. <section aria-label="Cards" class="cards"
+   Component: DOM: main > section.cards "Cards"
+   Selector: section[aria-label="Cards"]
+   Changes:
+   - padding: 0px -> 16px  (token var(--space-4))
+   - border-radius: 0px -> 12px  (token var(--radius-lg), utility rounded-xl)
+Apply these style changes in the source code with the project's existing styling approach (design tokens, utility classes, CSS modules, or styled components). Prefer the suggested tokens or utilities. Do not add inline styles.
+```
+
+Test pages: `demo/tune-test.html` (tokens, flex, grid, utility classes) and `demo/tune-react.html` (React from a CDN).
+
 ### Keyboard navigation
 
-Keyboard navigation is enabled by default. Toggle it in the in-page menu (click the sliders icon on the toolbar). When active in comment mode:
+Keyboard navigation is enabled by default. Toggle it in the in-page menu (click the sliders icon on the toolbar). When active in comment mode or Tune (Enter selects the element in Tune):
 
 | Key | Action |
 |---|---|

@@ -16,11 +16,16 @@
       "128": "icons/icon128.png"
     }
   },
+  "background": {
+    "service_worker": "background.js",
+    "scripts": ["background.js"]
+  },
   "permissions": ["storage", "activeTab"],
+  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*", "https://fonts.googleapis.com/*", "https://fonts.gstatic.com/*"],
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "js": ["content.js"],
+      "js": ["icons.js", "content.js", "tune.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }
@@ -29,7 +34,7 @@
     {
       "resources": ["private/*"],
       "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "use_dynamic_url": true
+      "use_dynamic_url": false
     }
   ],
   "browser_specific_settings": {

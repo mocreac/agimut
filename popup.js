@@ -202,6 +202,18 @@
     });
   });
 
+  var bridgeStatus = document.getElementById('bridge-status');
+  var bridgeDot = document.getElementById('bridge-dot');
+  if (bridgeStatus) {
+    chrome.runtime.sendMessage({ type: 'agimut:status', force: true }, function (s) {
+      if (chrome.runtime.lastError || !s) s = { connected: false };
+      bridgeDot.classList.toggle('is-on', !!s.connected);
+      bridgeStatus.textContent = s.connected
+        ? 'Connected to ' + (s.agent || 'agent')
+        : s.port ? 'Server running, no agent attached' : 'Not connected (run agimut-mcp)';
+    });
+  }
+
   // Optional local plugin settings (private/popup.js, never shipped).
   import('./private/popup.js').then(function (mod) {
     if (mod && typeof mod.default === 'function') mod.default(document);

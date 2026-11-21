@@ -59,6 +59,9 @@
   var navElemsCache = null;
   var navElemsDirty = true;
 
+  // Sibling content scripts (tune.js) that registered through __pinpointCore.
+  var exts = [];
+
   /* ── persistence key ───────────────────────────────────── */
   function getStoreKey() {
     return 'pinpoint:' + location.origin + location.pathname + location.search;
@@ -214,52 +217,48 @@
     CODE: 'code', PRE: 'preformatted',
   };
 
-  /* ── Phosphor icons (regular, 256x256, fill) ───────────── */
-  function ph(d, s) {
-    s = s || 18;
-    return '<svg width="' + s + '" height="' + s + '" viewBox="0 0 256 256" fill="currentColor"><path d="' + d + '"/></svg>';
+  /* ── Phosphor icons: icons.js is the single source ─────── */
+  // Every icon is a Phosphor icon (regular weight) from icons.js.
+  function pi(name, size) {
+    var inner = (window.__pinpointIcons || {})[name] || '';
+    size = size || 18;
+    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + inner + '</svg>';
   }
-
-  var P = {
-    chatCircle:  'M128,24A104,104,0,0,0,36.18,176.88L24.83,210.93a16,16,0,0,0,20.24,20.24l34.05-11.35A104,104,0,1,0,128,24Zm0,192a87.87,87.87,0,0,1-44.06-11.81,8,8,0,0,0-6.54-.67L40,216,52.47,178.6a8,8,0,0,0-.66-6.54A88,88,0,1,1,128,216Z',
-    copy:        'M216,32H88a8,8,0,0,0-8,8V80H40a8,8,0,0,0-8,8V216a8,8,0,0,0,8,8H168a8,8,0,0,0,8-8V176h40a8,8,0,0,0,8-8V40A8,8,0,0,0,216,32ZM160,208H48V96H160Zm48-48H176V88a8,8,0,0,0-8-8H96V48H208Z',
-    paperPlane:  'M227.32,28.68a16,16,0,0,0-15.66-4.08l-.15,0L19.57,82.84a16,16,0,0,0-2.49,29.8L102,154l41.3,84.87A15.86,15.86,0,0,0,157.74,248q.69,0,1.38-.06a15.88,15.88,0,0,0,14-11.51l58.2-191.94c0-.05,0-.1,0-.15A16,16,0,0,0,227.32,28.68ZM157.83,231.85l-.05.14,0-.07-40.06-82.3,48-48a8,8,0,0,0-11.31-11.31l-48,48L24.08,98.25l-.07,0,.14,0L216,40Z',
-    trash:       'M216,48H176V40a24,24,0,0,0-24-24H104A24,24,0,0,0,80,40v8H40a8,8,0,0,0,0,16h8V208a16,16,0,0,0,16,16H192a16,16,0,0,0,16-16V64h8a8,8,0,0,0,0-16ZM96,40a8,8,0,0,1,8-8h48a8,8,0,0,1,8,8v8H96Zm96,168H64V64H192ZM112,104v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Zm48,0v64a8,8,0,0,1-16,0V104a8,8,0,0,1,16,0Z',
-    x:           'M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z',
-    pushPin:     'M235.32,81.37,174.63,20.69a16,16,0,0,0-22.63,0L98.37,74.49c-10.66-3.34-35-7.37-60.4,13.14a16,16,0,0,0-1.29,23.78L85,159.71,42.34,202.34a8,8,0,0,0,11.32,11.32L96.29,171l48.29,48.29A16,16,0,0,0,155.9,224c.38,0,.75,0,1.13,0a15.93,15.93,0,0,0,11.64-6.33c19.64-26.1,17.75-47.32,13.19-60L235.33,104A16,16,0,0,0,235.32,81.37ZM224,92.69h0l-57.27,57.46a8,8,0,0,0-1.49,9.22c9.46,18.93-1.8,38.59-9.34,48.62L48,100.08c12.08-9.74,23.64-12.31,32.48-12.31A40.13,40.13,0,0,1,96.81,91a8,8,0,0,0,9.25-1.51L163.32,32,224,92.68Z',
-    arrowUp:     'M205.66,117.66a8,8,0,0,1-11.32,0L136,59.31V216a8,8,0,0,1-16,0V59.31L61.66,117.66a8,8,0,0,1-11.32-11.32l72-72a8,8,0,0,1,11.32,0l72,72A8,8,0,0,1,205.66,117.66Z',
-    check:       'M229.66,77.66l-128,128a8,8,0,0,1-11.32,0l-56-56a8,8,0,0,1,11.32-11.32L96,188.69,218.34,66.34a8,8,0,0,1,11.32,11.32Z',
-    undo:        'M224,128a96,96,0,0,1-94.71,96H128A95.38,95.38,0,0,1,62.1,197.8a8,8,0,0,1,11-11.63A80,80,0,1,0,71.43,71.39a3.07,3.07,0,0,1-.26.25L44.59,96H72a8,8,0,0,1,0,16H24a8,8,0,0,1-8-8V56a8,8,0,0,1,16,0V85.8L60.25,60A96,96,0,0,1,224,128Z',
-    sliders:     'M64,105V40a8,8,0,0,0-16,0v65a32,32,0,0,0,0,62v49a8,8,0,0,0,16,0V167a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,56,152Zm80-95V40a8,8,0,0,0-16,0V57a32,32,0,0,0,0,62v97a8,8,0,0,0,16,0V119a32,32,0,0,0,0-62Zm-8,47a16,16,0,1,1,16-16A16,16,0,0,1,128,104Zm104,64a32.06,32.06,0,0,0-24-31V40a8,8,0,0,0-16,0v97a32,32,0,0,0,0,62v17a8,8,0,0,0,16,0V199A32.06,32.06,0,0,0,232,168Zm-32,16a16,16,0,1,1,16-16A16,16,0,0,1,200,184Z',
-    eyedropper:  'M224,67.3a35.79,35.79,0,0,0-11.26-25.66c-14-13.28-36.72-12.78-50.62,1.13L142.8,62.2a24,24,0,0,0-33.14.77l-9,9a16,16,0,0,0,0,22.64l2,2.06-51,51a39.75,39.75,0,0,0-10.53,38l-8,18.41A13.68,13.68,0,0,0,36,219.3a15.92,15.92,0,0,0,17.71,3.35L71.23,215a39.89,39.89,0,0,0,37.06-10.75l51-51,2.06,2.06a16,16,0,0,0,22.62,0l9-9a24,24,0,0,0,.74-33.18l19.75-19.87A35.75,35.75,0,0,0,224,67.3ZM97,193a24,24,0,0,1-24,6,8,8,0,0,0-5.55.31l-18.1,7.91L57,189.41a8,8,0,0,0,.25-5.75A23.88,23.88,0,0,1,63,159l51-51,33.94,34ZM202.13,82l-25.37,25.52a8,8,0,0,0,0,11.3l4.89,4.89a8,8,0,0,1,0,11.32l-9,9L112,83.26l9-9a8,8,0,0,1,11.31,0l4.89,4.89a8,8,0,0,0,11.33,0l24.94-25.09c7.81-7.82,20.5-8.18,28.29-.81a20,20,0,0,1,.39,28.7Z',
-    image:       'M216,40H40A16,16,0,0,0,24,56V200a16,16,0,0,0,16,16H216a16,16,0,0,0,16-16V56A16,16,0,0,0,216,40Zm0,16V158.75l-26.07-26.06a16,16,0,0,0-22.63,0l-20,20-44-44a16,16,0,0,0-22.62,0L40,149.37V56ZM40,172l52-52,80,80H40Zm176,28H194.63l-36-36,20-20L216,181.38V200ZM144,100a12,12,0,1,1,12,12A12,12,0,0,1,144,100Z',
-    pencilSimple:'M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H92.69A15.86,15.86,0,0,0,104,219.31L227.31,96a16,16,0,0,0,0-22.63ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z',
-  };
-
   var ico = {
-    pen:      ph('M227.31,73.37,182.63,28.68a16,16,0,0,0-22.63,0L36.69,152A15.86,15.86,0,0,0,32,163.31V208a16,16,0,0,0,16,16H216a8,8,0,0,0,0-16H115.32l112-112A16,16,0,0,0,227.31,73.37ZM92.69,208H48V163.31l88-88L180.69,120ZM192,108.68,147.31,64l24-24L216,84.68Z'),
-    chat:     ph(P.chatCircle),
-    copy:     ph(P.copy),
-    send:     ph(P.paperPlane),
-    trash:    ph(P.trash),
-    close:    ph(P.x),
-    pin:      ph(P.pushPin, 20),
-    arrowUp:  ph(P.arrowUp, 16),
-    trashSm:  ph(P.trash, 15),
-    check:    ph(P.check),
-    undo:     ph(P.undo),
-    sliders:  ph(P.sliders),
-    // Phosphor "EyedropperSample" (regular, stroke-based): the canonical
-    // color-picker glyph for the reference-element button. Rendered inline
-    // rather than via ph() because ph() only emits fill paths.
-    eyedropper:
-      '<svg width="18" height="18" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="16" stroke-linecap="round" stroke-linejoin="round">' +
-        '<path d="M182.43,113.17l4.88,4.89a16,16,0,0,1,0,22.63l-9,9a8,8,0,0,1-11.31,0L106.34,89a8,8,0,0,1,0-11.31l9-9a16,16,0,0,1,22.63,0l4.89,4.88,25-25.1c10.79-10.79,28.37-11.45,39.44-1a28,28,0,0,1,.57,40.15Z"/>' +
-        '<path d="M159.31,141.94l-56.68,56.69a32,32,0,0,1-32.06,8h0l-20,8.74a8,8,0,0,1-8.86-1.67h0a5.74,5.74,0,0,1-1.2-6.36l9.19-21.06h0a32,32,0,0,1,7.7-32.87l56.69-56.68"/>' +
-        '<line x1="52.28" y1="160" x2="141.25" y2="160"/>' +
-      '</svg>',
-    pencilPin: ph(P.pencilSimple, 14),
-    image:    ph(P.image, 18),
+    pen:       pi('pencil-simple'),
+    chat:      pi('chat-circle'),
+    copy:      pi('copy'),
+    send:      pi('paper-plane-tilt'),
+    trash:     pi('trash'),
+    trashSm:   pi('trash-simple', 15),
+    close:     pi('x'),
+    pin:       pi('push-pin', 20),
+    arrowUp:   pi('arrow-up', 16),
+    check:     pi('check'),
+    undo:      pi('arrow-counter-clockwise'),
+    sliders:   pi('sliders-horizontal'),
+    eyedropper: pi('eyedropper'),
+    image:     pi('image'),
+    pencilPin: pi('pencil-simple', 14),
+    more:      pi('dots-three'),
+    grip:      pi('dots-six-vertical', 14),
+    collapse:  pi('caret-down', 14),
+    expand:    pi('caret-up', 14),
+  };
+  var tb = {
+    cursor:   pi('cursor'),
+    comment:  pi('chat-circle'),
+    draw:     pi('pencil-simple'),
+    design:   pi('selection'),
+    freeze:   pi('pause'),
+    send:     pi('paper-plane-tilt'),
+    copy:     pi('copy'),
+    trash:    pi('trash'),
+    settings: pi('sliders-horizontal'),
+    close:    pi('x'),
+    more:     pi('dots-three'),
+    check:    pi('check'),
+    undo:     pi('arrow-counter-clockwise'),
   };
 
   var logoSvg = '<svg width="22" height="17" viewBox="83 68 378 289" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"><path d="M113.279 198.073L225.785 327.192V98.2M225.785 327.192L331.751 122.192H430.911"/></svg>';
@@ -336,18 +335,48 @@
 
   // toolbar
   var bar = document.createElement('div');
-  bar.className = 'pp-bar pp-hidden';
+  bar.className = 'pp-bar pp-side-foot';
   bar.innerHTML =
-    '<button class="pp-bar-btn pp-btn-comment" data-tip="Comment" data-keys="C" aria-label="Comment">' + ico.chat + '</button>' +
-    '<button class="pp-bar-btn pp-btn-pen" data-tip="Draw" data-keys="P" aria-label="Draw">' + ico.pen + '</button>' +
-    '<span class="pp-count pp-hidden"></span>' +
-    '<div class="pp-bar-sep"></div>' +
-    '<button class="pp-bar-btn pp-btn-copy" data-tip="Copy all" data-keys="A" aria-label="Copy all">' + ico.copy + '</button>' +
-    '<button class="pp-bar-btn pp-btn-delete" data-tip="Delete all" data-keys="X,X,X" aria-label="Delete all">' + ico.trash + '</button>' +
-    '<div class="pp-bar-sep"></div>' +
-    '<button class="pp-bar-btn pp-btn-shortcuts" data-tip="Settings" aria-label="Settings">' + ico.sliders + '</button>' +
-    '<button class="pp-bar-btn pp-btn-close" data-tip="Disable on this site" data-keys="Esc" aria-label="Disable on this site">' + ico.close + '</button>';
-  root.appendChild(bar);
+    '<button class="pp-bar-btn pp-btn-cursor" data-tip="Cursor (no tool)" data-keys="V" aria-label="Cursor, no tool" aria-pressed="false">' + tb.cursor + '</button>' +
+    '<button class="pp-bar-btn pp-btn-comment" data-tip="Comment" data-keys="C" aria-label="Comment">' + tb.comment + '</button>' +
+    '<button class="pp-bar-btn pp-btn-pen" data-tip="Draw" data-keys="P" aria-label="Draw">' + tb.draw + '</button>' +
+    '<button class="pp-bar-btn pp-btn-tune" data-tip="Design mode" data-keys="T" aria-label="Design mode">' + tb.design + '</button>' +
+    '<button class="pp-bar-btn pp-btn-freeze" data-tip="Freeze page" data-keys="F" aria-label="Freeze page">' + tb.freeze + '</button>' +
+    '<div class="pp-bar-sep pp-sep-a"></div>' +
+    '<span class="pp-send-wrap">' +
+      '<button class="pp-bar-btn pp-btn-send" data-tip="Send to agent" data-keys="A" aria-label="Send to agent">' + tb.send + '</button>' +
+      '<span class="pp-count pp-hidden"></span>' +
+    '</span>' +
+    '<button class="pp-bar-btn pp-btn-copy" data-tip="Copy prompt" aria-label="Copy prompt">' + tb.copy + '</button>' +
+    '<div class="pp-bar-sep pp-sep-b"></div>' +
+    '<button class="pp-bar-btn pp-btn-delete" data-tip="Delete all" data-keys="X,X,X" aria-label="Delete all">' + tb.trash + '</button>' +
+    '<div class="pp-bar-sep pp-sep-c"></div>' +
+    '<button class="pp-bar-btn pp-btn-shortcuts" data-tip="Settings" aria-label="Settings">' + tb.settings + '</button>' +
+    '<button class="pp-bar-btn pp-btn-close" data-tip="Disable on this site" data-keys="Esc" aria-label="Disable on this site">' + tb.close + '</button>' +
+    '<button class="pp-bar-btn pp-btn-more" data-tip="More" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">' + tb.more + '</button>' +
+    '<button class="pp-bar-btn pp-btn-expand" data-tip="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false">' + ico.expand + '</button>';
+
+  /* ── sidebar shell ─────────────────────────────────────── */
+  // One fixed panel while Agimut is open: header (drag handle, selection
+  // title, actions, collapse), scrollable body (Tune inspector), and the
+  // toolbar pinned as its footer. Collapsed, only the footer row shows.
+  var side = document.createElement('div');
+  side.className = 'pp-side pp-hidden';
+  side.setAttribute('role', 'region');
+  side.setAttribute('aria-label', 'Agimut');
+  side.innerHTML =
+    '<div class="pp-side-head">' +
+      '<span class="pp-side-grip" aria-hidden="true">' + ico.grip + '</span>' +
+      '<div class="pp-side-titles"><div class="pp-side-title">Agimut</div><div class="pp-side-sub"></div></div>' +
+      '<div class="pp-side-actions"></div>' +
+      '<button class="pp-side-hbtn pp-side-collapse" data-tip="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">' + ico.collapse + '</button>' +
+    '</div>' +
+    '<div class="pp-side-body"><div class="pp-side-empty">Click an element to inspect it.</div></div>';
+  side.appendChild(bar);
+  root.appendChild(side);
+  var sideHead = side.querySelector('.pp-side-head');
+  var sideBody = side.querySelector('.pp-side-body');
+  var btnCollapse = side.querySelector('.pp-side-collapse');
 
   var barTip = document.createElement('div');
   barTip.className = 'pp-bar-tip';
@@ -373,9 +402,9 @@
   navPill.className = 'pp-nav-pill pp-hidden';
   navPill.setAttribute('aria-label', 'Annotation navigator');
   navPill.innerHTML =
-    '<button class="pp-nav-btn pp-nav-prev" aria-label="Previous annotation">' + ph(P.arrowUp, 14) + '</button>' +
+    '<button class="pp-nav-btn pp-nav-prev" aria-label="Previous annotation">' + pi('arrow-up', 14) + '</button>' +
     '<span class="pp-nav-label"></span>' +
-    '<button class="pp-nav-btn pp-nav-next" aria-label="Next annotation">' + ph(P.arrowUp, 14) + '</button>';
+    '<button class="pp-nav-btn pp-nav-next" aria-label="Next annotation">' + pi('arrow-up', 14) + '</button>';
   root.appendChild(navPill);
 
   var navPrev = navPill.querySelector('.pp-nav-prev');
@@ -423,13 +452,16 @@
     '<div class="pp-menu-divider"></div>' +
     '<div class="pp-menu-section">' +
       '<div class="pp-sc-title">Shortcuts</div>' +
+      '<div class="pp-sc-row"><span class="pp-sc-label">Cursor (no tool)</span><div class="pp-sc-keys"><kbd class="pp-key">V</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Comment mode</span><div class="pp-sc-keys"><kbd class="pp-key">C</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Draw</span><div class="pp-sc-keys"><kbd class="pp-key">P</kbd></div></div>' +
+      '<div class="pp-sc-row"><span class="pp-sc-label">Design mode</span><div class="pp-sc-keys"><kbd class="pp-key">T</kbd></div></div>' +
+      '<div class="pp-sc-row"><span class="pp-sc-label">Freeze page</span><div class="pp-sc-keys"><kbd class="pp-key">F</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Straight line</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Undo / redo line</span><div class="pp-sc-keys"><kbd class="pp-key">' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl') + '</kbd><kbd class="pp-key">Z</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Erase lines</span><div class="pp-sc-keys"><kbd class="pp-key">' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2325' : 'Alt') + '</kbd><kbd class="pp-key">Drag</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Copy annotations</span><div class="pp-sc-keys"><kbd class="pp-key">A</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Copy & clear</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd><kbd class="pp-key">A</kbd></div></div>' +
+      '<div class="pp-sc-row"><span class="pp-sc-label">Send to agent</span><div class="pp-sc-keys"><kbd class="pp-key">A</kbd></div></div>' +
+      '<div class="pp-sc-row"><span class="pp-sc-label">Send & clear</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd><kbd class="pp-key">A</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Delete all</span><div class="pp-sc-keys"><kbd class="pp-key">X</kbd><kbd class="pp-key">X</kbd><kbd class="pp-key">X</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Undo delete</span><div class="pp-sc-keys"><kbd class="pp-key">Z</kbd></div></div>' +
     '</div>' +
@@ -444,11 +476,122 @@
   /* ── button refs ───────────────────────────────────────── */
   var btnComment = bar.querySelector('.pp-btn-comment');
   var btnPen     = bar.querySelector('.pp-btn-pen');
+  var btnFreeze  = bar.querySelector('.pp-btn-freeze');
+  var btnCursor  = bar.querySelector('.pp-btn-cursor');
+  var btnSend    = bar.querySelector('.pp-btn-send');
   var btnCopy    = bar.querySelector('.pp-btn-copy');
   var btnDelete  = bar.querySelector('.pp-btn-delete');
   var btnClose      = bar.querySelector('.pp-btn-close');
   var btnShortcuts  = bar.querySelector('.pp-btn-shortcuts');
   var countEl       = bar.querySelector('.pp-count');
+  var btnExpand     = bar.querySelector('.pp-btn-expand');
+  var btnMore       = bar.querySelector('.pp-btn-more');
+
+  /* ── footer overflow ("more") menu ─────────────────────── */
+  // Expanded footer shows Comment / Draw / Design mode, Send, Delete all,
+  // Settings, Close and More. Freeze page, Copy prompt (plus any plugin
+  // buttons) stay in the bar, hidden by CSS, and are listed here as a
+  // row that clicks the real button, so state, shortcuts and listeners are
+  // unchanged. Collapsed, the classic single row shows them all.
+  var PRIMARY_BTN = /\bpp-btn-(cursor|comment|pen|tune|send|delete|shortcuts|close|more|expand)\b/;
+  var moreMenu = document.createElement('div');
+  moreMenu.className = 'pp-more pp-hidden';
+  moreMenu.setAttribute('role', 'menu');
+  moreMenu.setAttribute('aria-label', 'More actions');
+  root.appendChild(moreMenu);
+
+  function overflowButtons() {
+    return Array.prototype.filter.call(bar.querySelectorAll('.pp-bar-btn'), function (b) {
+      return !PRIMARY_BTN.test(b.className) && !b.classList.contains('pp-undo-btn');
+    });
+  }
+
+  function syncMoreBadge() {
+    btnMore.classList.toggle('pp-more-flag', overflowButtons().some(function (b) {
+      return b.classList.contains('pp-active-btn');
+    }));
+  }
+
+  function buildMoreMenu() {
+    moreMenu.innerHTML = '';
+    overflowButtons().forEach(function (b) {
+      var row = document.createElement('button');
+      row.type = 'button';
+      row.className = 'pp-more-row' + (b.classList.contains('pp-active-btn') ? ' pp-more-on' : '');
+      row.setAttribute('role', 'menuitem');
+      var icon = document.createElement('span');
+      icon.className = 'pp-more-icon';
+      icon.innerHTML = b.innerHTML;
+      var label = document.createElement('span');
+      label.className = 'pp-more-label';
+      label.textContent = b.getAttribute('data-tip') || b.getAttribute('aria-label') || '';
+      row.appendChild(icon);
+      row.appendChild(label);
+      var keys = b.getAttribute('data-keys');
+      if (keys) {
+        var kw = document.createElement('span');
+        kw.className = 'pp-more-keys';
+        keys.split(',').forEach(function (k) {
+          var kbd = document.createElement('kbd');
+          kbd.className = 'pp-key';
+          kbd.textContent = k;
+          kw.appendChild(kbd);
+        });
+        row.appendChild(kw);
+      }
+      if (b.classList.contains('pp-btn-close')) row.classList.add('pp-more-danger');
+      row.addEventListener('click', function (e) {
+        e.stopPropagation();
+        hideMore();
+        b.click();
+      });
+      moreMenu.appendChild(row);
+    });
+  }
+
+  function showMore(fromKeyboard) {
+    hideMenu();
+    buildMoreMenu();
+    moreMenu.classList.remove('pp-hidden');
+    btnMore.setAttribute('aria-expanded', 'true');
+    btnMore.classList.add('pp-sc-open');
+    layoutSatellites();
+    var first = moreMenu.querySelector('.pp-more-row');
+    if (first && fromKeyboard) try { first.focus({ preventScroll: true }); } catch (e) { /* */ }
+  }
+
+  function hideMore() {
+    if (moreMenu.classList.contains('pp-hidden')) return;
+    moreMenu.classList.add('pp-hidden');
+    btnMore.setAttribute('aria-expanded', 'false');
+    btnMore.classList.remove('pp-sc-open');
+  }
+
+  btnMore.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (moreMenu.classList.contains('pp-hidden')) showMore(e.detail === 0); else hideMore();
+  });
+  moreMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+  moreMenu.addEventListener('keydown', function (e) {
+    var rows = Array.prototype.slice.call(moreMenu.querySelectorAll('.pp-more-row'));
+    var i = rows.indexOf(document.activeElement);
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      e.stopPropagation();
+      var n = rows.length;
+      if (n) rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n].focus();
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      hideMore();
+      btnMore.focus();
+    }
+  });
+  if (typeof MutationObserver !== 'undefined') {
+    try {
+      new MutationObserver(syncMoreBadge).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
+    } catch (e) { /* badge just won't update */ }
+  }
 
   function applyTheme(theme) {
     uiTheme = theme === 'light' ? 'light' : 'dark';
@@ -465,70 +608,162 @@
     return 'bottom-left';
   }
 
-  /* Spacing constants for the fixed UI stack (toolbar → nav pill → toast).
-     Everything below is computed so gaps stay equal even if one element's
-     height changes. Anchor is the bar at MAIN_OFFSET from the screen edge,
-     then each stacked element sits STACK_GAP below the previous one. */
-  var MAIN_OFFSET = 20;       // distance from screen edge to bar
-  var STACK_GAP = 4;          // even gap between stacked elements
-  var TOOLBAR_HEIGHT = 52;    // matches --pp-toolbar-size (38 + 6*2 + 2)
-  var NAV_PILL_HEIGHT = 40;   // 30 (nav-btn) + 4*2 (padding) + 2 (border)
+  /* ── sidebar placement ─────────────────────────────────── */
+  // The sidebar docks to the left or right edge (SIDE_INSET from it) and is
+  // anchored to the top or bottom edge with an offset, so it grows away from
+  // its anchor when a selection fills the inspector. Dragging snaps it to the
+  // nearest edge. Position + collapsed state are global (like the popup's
+  // toolbarPosition) under the `agimutSidebar` key. The popup's corner
+  // setting resets the offset; a drag writes its corner back to
+  // toolbarPosition so the popup shows where the sidebar is.
+  var SIDE_INSET = 14;
+  var SAT_GAP = 8;            // gap between the sidebar and menu / toast / nav pill
+  var sidePos = { side: 'left', anchor: 'bottom', offset: SIDE_INSET };
+  var sideCollapsed = false;
+  var sideDragging = null;
 
-  function stackOffsetPx() {
-    return MAIN_OFFSET + TOOLBAR_HEIGHT + STACK_GAP;
-  }
-
-  function toastOffsetPx() {
-    var base = stackOffsetPx();
-    if (!navPillActive) return base;
-    // Prefer actual measured height; fall back to constant if hidden.
-    var h = navPill.offsetHeight || NAV_PILL_HEIGHT;
-    return base + h + STACK_GAP;
-  }
+  function sideCorner() { return sidePos.anchor + '-' + sidePos.side; }
 
   function applyToolbarPosition(position) {
     var pos = normalizeToolbarPosition(position);
-    var isTop = pos.indexOf('top-') === 0;
-    var isRight = pos.indexOf('-right') !== -1;
-
     toolbarPosition = pos;
-
-    [bar, toggle, menuPanel, toast, navPill].forEach(function (el) {
-      el.style.top = '';
-      el.style.bottom = '';
-      el.style.left = '';
-      el.style.right = '';
-      el.style.transform = '';
-    });
-
-    var mainOffset = MAIN_OFFSET + 'px';
-    var stackOffset = stackOffsetPx() + 'px';
-    var toastOffset = toastOffsetPx() + 'px';
-
-    if (isTop) {
-      bar.style.top = mainOffset;
-      toggle.style.top = mainOffset;
-      menuPanel.style.top = stackOffset;
-      toast.style.top = toastOffset;
-      navPill.style.top = stackOffset;
-    } else {
-      bar.style.bottom = mainOffset;
-      toggle.style.bottom = mainOffset;
-      menuPanel.style.bottom = stackOffset;
-      toast.style.bottom = toastOffset;
-      navPill.style.bottom = stackOffset;
+    if (pos !== sideCorner()) {
+      sidePos = {
+        side: pos.indexOf('-right') !== -1 ? 'right' : 'left',
+        anchor: pos.indexOf('top-') === 0 ? 'top' : 'bottom',
+        offset: SIDE_INSET,
+      };
     }
-
-    if (isRight) {
-      [bar, toggle, menuPanel, toast, navPill].forEach(function (el) {
-        el.style.right = '20px';
-      });
-    } else {
-      [bar, toggle, menuPanel, toast, navPill].forEach(function (el) {
-        el.style.left = '20px';
-      });
-    }
+    layoutSide();
   }
+
+  function loadSidebarState(saved) {
+    if (!saved || typeof saved !== 'object') return;
+    if (saved.side === 'left' || saved.side === 'right') sidePos.side = saved.side;
+    if (saved.anchor === 'top' || saved.anchor === 'bottom') sidePos.anchor = saved.anchor;
+    if (typeof saved.offset === 'number' && isFinite(saved.offset)) sidePos.offset = saved.offset;
+    toolbarPosition = sideCorner();
+    setSideCollapsed(!!saved.collapsed, true);
+    layoutSide();
+  }
+
+  function saveSidebarState() {
+    safeStorageSet({
+      agimutSidebar: { side: sidePos.side, anchor: sidePos.anchor, offset: Math.round(sidePos.offset), collapsed: sideCollapsed },
+      toolbarPosition: sideCorner(),
+    });
+  }
+
+  function setSideCollapsed(on, silent) {
+    sideCollapsed = !!on;
+    side.classList.toggle('pp-side-collapsed', sideCollapsed);
+    btnCollapse.setAttribute('aria-expanded', sideCollapsed ? 'false' : 'true');
+    btnExpand.setAttribute('aria-expanded', sideCollapsed ? 'false' : 'true');
+    if (!silent) { hideBarTip(); hideMore(); layoutSide(); saveSidebarState(); }
+  }
+
+  function clampNum(v, lo, hi) { return Math.max(lo, Math.min(v, hi)); }
+
+  function setEdge(el, horiz, hval, vert, vval) {
+    el.style.left = el.style.right = el.style.top = el.style.bottom = '';
+    el.style.transform = '';
+    el.style[horiz] = hval + 'px';
+    el.style[vert] = vval + 'px';
+  }
+
+  function layoutSide() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    side.style.maxHeight = Math.max(80, vh - SIDE_INSET * 2) + 'px';
+    var h = side.offsetHeight || 52;
+    sidePos.offset = clampNum(sidePos.offset, SIDE_INSET, Math.max(SIDE_INSET, vh - h - SIDE_INSET));
+    if (!sideDragging) setEdge(side, sidePos.side, SIDE_INSET, sidePos.anchor, sidePos.offset);
+    var th = toggle.offsetHeight || 52;
+    setEdge(toggle, sidePos.side, SIDE_INSET, sidePos.anchor, clampNum(sidePos.offset, SIDE_INSET, Math.max(SIDE_INSET, vh - th - SIDE_INSET)));
+    layoutSatellites();
+  }
+
+  // Menu, nav pill and toast sit beside the sidebar on the page side,
+  // bottom-aligned with it (toast stacks above the nav pill).
+  function layoutSatellites() {
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var r = side.classList.contains('pp-hidden') ? toggle.getBoundingClientRect() : side.getBoundingClientRect();
+    if (!r.width) r = { left: SIDE_INSET, right: SIDE_INSET + 52, top: vh - SIDE_INSET - 52, bottom: vh - SIDE_INSET };
+    var horiz = sidePos.side === 'left' ? 'left' : 'right';
+    var x = sidePos.side === 'left' ? r.right + SAT_GAP : vw - r.left + SAT_GAP;
+    var bottom = Math.max(SIDE_INSET, vh - r.bottom);
+    setEdge(menuPanel, horiz, x, 'bottom', bottom);
+    setEdge(moreMenu, horiz, x, 'bottom', bottom);
+    menuPanel.style.maxHeight = Math.max(120, vh - bottom - SIDE_INSET) + 'px';
+    setEdge(navPill, horiz, x, 'bottom', bottom);
+    var tb = bottom + (navPillActive ? (navPill.offsetHeight || 40) + 4 : 0);
+    setEdge(toast, horiz, x, 'bottom', tb);
+  }
+
+  if (typeof ResizeObserver !== 'undefined') {
+    try {
+      new ResizeObserver(function () {
+        if (!side.classList.contains('pp-hidden')) requestAnimationFrame(layoutSide);
+      }).observe(side);
+    } catch (e) { /* layout still runs on resize / refresh */ }
+  }
+
+  // Drag by the header, or by the footer's empty area (no button under it).
+  function sideDragStart(e) {
+    if (e.button !== 0) return;
+    if (e.target.closest('button, input, select, label, a, .pp-count')) return;
+    if (!sideHead.contains(e.target) && e.target !== bar && !e.target.classList.contains('pp-bar-sep')) return;
+    e.preventDefault();
+    var r = side.getBoundingClientRect();
+    sideDragging = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, id: e.pointerId };
+    try { side.setPointerCapture(e.pointerId); } catch (err) { /* */ }
+    side.classList.add('pp-side-dragging');
+    hideBarTip();
+    hideMenu();
+    hideMore();
+  }
+
+  function sideDragMove(e) {
+    if (!sideDragging) return;
+    var d = sideDragging;
+    var l = clampNum(e.clientX - d.dx, 0, window.innerWidth - d.w);
+    var t = clampNum(e.clientY - d.dy, 0, window.innerHeight - d.h);
+    side.style.right = side.style.bottom = '';
+    side.style.left = l + 'px';
+    side.style.top = t + 'px';
+    layoutSatellites();
+  }
+
+  function sideDragEnd() {
+    if (!sideDragging) return;
+    sideDragging = null;
+    side.classList.remove('pp-side-dragging');
+    var before = side.getBoundingClientRect();
+    var vw = window.innerWidth, vh = window.innerHeight;
+    sidePos.side = before.left + before.width / 2 < vw / 2 ? 'left' : 'right';
+    sidePos.anchor = before.top + before.height / 2 < vh / 2 ? 'top' : 'bottom';
+    sidePos.offset = sidePos.anchor === 'top' ? before.top : vh - before.bottom;
+    layoutSide();
+    // FLIP the snap so it glides to the edge instead of jumping.
+    var after = side.getBoundingClientRect();
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce && (before.left !== after.left || before.top !== after.top)) {
+      side.style.transition = 'none';
+      side.style.transform = 'translate(' + (before.left - after.left) + 'px,' + (before.top - after.top) + 'px)';
+      void side.offsetWidth;
+      side.style.transition = 'transform 180ms var(--pp-ease)';
+      side.style.transform = '';
+      setTimeout(function () { side.style.transition = ''; }, 200);
+    }
+    saveSidebarState();
+  }
+
+  side.addEventListener('pointerdown', sideDragStart);
+  side.addEventListener('pointermove', sideDragMove);
+  side.addEventListener('pointerup', sideDragEnd);
+  side.addEventListener('pointercancel', sideDragEnd);
+  btnCollapse.addEventListener('click', function (e) { e.stopPropagation(); setSideCollapsed(true); });
+  btnExpand.addEventListener('click', function (e) { e.stopPropagation(); setSideCollapsed(false); });
+  window.addEventListener('resize', function () { layoutSide(); });
 
   /* ── pen tool ──────────────────────────────────────────── */
   // Freehand marks stored in page coordinates (0.1px precision) and drawn as
@@ -799,7 +1034,11 @@
   document.addEventListener('keyup', penShiftKey, true);
 
   function startPen() {
+    leaveCursorMode();
+    toolSwitching = true;
     if (commenting) stopCommenting();
+    toolSwitching = false;
+    extCall('onToolStart', 'pen');
     hidePopover();
     hideTargetHighlight();
     hideOverlay();
@@ -813,6 +1052,44 @@
     penOn = false;
     btnPen.classList.remove('pp-active-btn');
     penSurface.classList.add('pp-hidden');
+    enterIdleTool();
+  }
+
+  // With no other tool on, the idle tool (Tune selection, see tune.js)
+  // takes over, so clicking the page inspects an element.
+  var toolSwitching = false;
+  // Cursor mode: every tool is off and the page behaves as if Agimut were not
+  // there, until a tool is picked again.
+  var cursorMode = false;
+  function enterIdleTool() {
+    if (active && !toolSwitching && !commenting && !penOn && !cursorMode) extCall('idle');
+    syncCursorBtn();
+  }
+
+  function syncCursorBtn() {
+    var on = cursorMode && !commenting && !penOn;
+    btnCursor.classList.toggle('pp-active-btn', on);
+    btnCursor.setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+
+  function leaveCursorMode() {
+    if (!cursorMode) return;
+    cursorMode = false;
+    syncCursorBtn();
+  }
+
+  function enterCursorMode() {
+    if (!active) return;
+    toolSwitching = true;
+    if (commenting) stopCommenting();
+    if (penOn) stopPen();
+    toolSwitching = false;
+    hidePopover();
+    hideTargetHighlight();
+    hideOverlay();
+    cursorMode = true;
+    extCall('onToolStart', 'cursor');
+    syncCursorBtn();
   }
 
   function undoLastDrawing() {
@@ -841,7 +1118,7 @@
     var undo = k === 'z' && !e.shiftKey;
     if (!undo && !redo) return;
     if (penStroke) return;
-    if (undo ? undoLastDrawing() : redoDrawing()) {
+    if (extCall('undoKey', redo) || (undo ? undoLastDrawing() : redoDrawing())) {
       e.preventDefault();
       e.stopPropagation();
     }
@@ -859,46 +1136,19 @@
     clearTimeout(morphTimer);
     toggle.classList.add('pp-hidden');
 
-    // Measure natural bar width
-    bar.style.visibility = 'hidden';
-    bar.style.transition = 'none';
-    bar.style.width = '';
-    bar.style.borderRadius = '';
-    bar.style.overflow = '';
-    bar.classList.remove('pp-hidden');
-    var fullWidth = bar.offsetWidth;
-    var collapsedSize = bar.offsetHeight;
-    var collapsedRadius = window.getComputedStyle(toggle).borderRadius || '18px';
-
-    // Snap to the blurred + collapsed source state with no transitions, so
-    // the blur reads as a punctuation at the START of the open. The
-    // follow-up transition then de-blurs while the bar expands - by the
-    // time the geometric animation finishes the bar is crisp again,
-    // mirroring how deactivate() collapses clean.
-    bar.style.width = collapsedSize + 'px';
-    bar.style.borderRadius = collapsedRadius;
-    bar.style.overflow = 'hidden';
-    bar.style.filter = 'blur(2px)';
-    void bar.offsetWidth;
-    bar.style.visibility = '';
-
-    // Animate expansion + un-blur
-    bar.style.transition = 'width 140ms cubic-bezier(0.2, 0, 0, 1), border-radius 140ms cubic-bezier(0.2, 0, 0, 1), filter 80ms cubic-bezier(0.2, 0, 0, 1)';
-    bar.style.width = fullWidth + 'px';
-    bar.style.borderRadius = '';
-    bar.style.filter = 'blur(0)';
-
-    morphTimer = setTimeout(function () {
-      bar.style.transition = '';
-      bar.style.width = '';
-      bar.style.borderRadius = '';
-      bar.style.overflow = '';
-      bar.style.filter = '';
-    }, 160);
+    side.classList.remove('pp-hidden', 'pp-side-out');
+    side.classList.add('pp-side-in');
+    layoutSide();
+    morphTimer = setTimeout(function () { side.classList.remove('pp-side-in'); }, 200);
 
     pinLayer.classList.remove('pp-hidden');
     penSvg.classList.remove('pp-hidden');
-    startCommenting();
+    cursorMode = false;
+    extCall('activate');
+    refreshBridge();
+    // Opens with no tool on: the page stays fully usable until a tool is picked.
+    cursorMode = true;
+    syncCursorBtn();
   }
 
   // `disableSite` = the user explicitly turned Agimut off for this domain
@@ -907,16 +1157,20 @@
   // the toggle hidden instead of restoring it. Re-enable is via the popup.
   function deactivate(disableSite) {
     active = false;
+    cursorMode = false;
     if (disableSite) {
       siteDisabled = true;
       persistSiteDisabled();
     }
+    setFrozen(false);
     stopCommenting();
     stopPen();
+    extCall('deactivate');
     hidePopover();
     hideTargetHighlight();
     hideOverlay();
     hideMenu();
+    hideMore();
     hideBarTip();
     hidePinTip();
     clearUndoState();
@@ -943,38 +1197,17 @@
 
     clearTimeout(morphTimer);
 
-    // Capture width, collapse to toggle size
-    var curWidth = bar.offsetWidth;
-    var collapsedSize = bar.offsetHeight;
-    var collapsedRadius = window.getComputedStyle(toggle).borderRadius || '18px';
-    // Snap to the blurred state instantly (no filter transition) so the
-    // blur reads as a punctuation at the START of the close, not a smear
-    // that's still happening at the end. The follow-up transition then
-    // fades the blur back to 0 while the bar continues collapsing - the
-    // collapse finishes clean, mirroring how activate() opens.
-    bar.style.transition = 'none';
-    bar.style.width = curWidth + 'px';
-    bar.style.overflow = 'hidden';
-    bar.style.filter = 'blur(2px)';
-    void bar.offsetWidth;
-
-    bar.style.transition = 'width 140ms cubic-bezier(0.2, 0, 0, 1), border-radius 140ms cubic-bezier(0.2, 0, 0, 1), filter 80ms cubic-bezier(0.2, 0, 0, 1)';
-    bar.style.width = collapsedSize + 'px';
-    bar.style.borderRadius = collapsedRadius;
-    bar.style.filter = 'blur(0)';
-
+    side.classList.remove('pp-side-in');
+    side.classList.add('pp-side-out');
     morphTimer = setTimeout(function () {
-      bar.style.transition = '';
-      bar.style.width = '';
-      bar.style.borderRadius = '';
-      bar.style.overflow = '';
-      bar.style.filter = '';
-      bar.classList.add('pp-hidden');
+      side.classList.add('pp-hidden');
+      side.classList.remove('pp-side-out');
       // Keep the toggle hidden when the user disabled the whole site; only a
       // transient collapse restores the re-open button.
       if (disableSite) toggle.classList.add('pp-hidden');
       else toggle.classList.remove('pp-hidden');
-    }, 160);
+      layoutSide();
+    }, 140);
 
     pinLayer.classList.add('pp-hidden');
     penSvg.classList.add('pp-hidden');
@@ -982,7 +1215,11 @@
 
   /* ── comment mode ──────────────────────────────────────── */
   function startCommenting() {
+    leaveCursorMode();
+    toolSwitching = true;
     if (penOn) stopPen();
+    toolSwitching = false;
+    extCall('onToolStart', 'comment');
     commenting = true;
     btnComment.classList.add('pp-active-btn');
     document.documentElement.classList.add('pp-commenting');
@@ -1003,12 +1240,14 @@
     // popover is gone, so a draft can't be resumed without re-entering
     // comment mode anyway. Drop it.
     clearDraft();
+    enterIdleTool();
   }
 
   /* ── annotation count badge (#6) ───────────────────────── */
   function updateCount() {
     // Count unique annotations (targets), not raw note entries.
-    var n = getUniqueAnnotations().length;
+    // Tuned elements count like annotated targets.
+    var n = getUniqueAnnotations().length + extCount();
     if (n > 0) {
       countEl.textContent = n;
       countEl.classList.remove('pp-hidden');
@@ -1028,14 +1267,7 @@
   function showToast(message) {
     clearTimeout(toastTimer);
     toast.textContent = message;
-    toast.style.top = '';
-    toast.style.bottom = '';
-    var offset = toastOffsetPx() + 'px';
-    if (toolbarPosition.indexOf('top-') === 0) {
-      toast.style.top = offset;
-    } else {
-      toast.style.bottom = offset;
-    }
+    layoutSatellites();
     toast.classList.remove('pp-hidden', 'pp-toast-out');
     void toast.offsetWidth;
     toast.classList.add('pp-toast-in');
@@ -1045,9 +1277,7 @@
       toastTimer = setTimeout(function () {
         toast.classList.add('pp-hidden');
         toast.classList.remove('pp-toast-out');
-        toast.style.top = '';
-        toast.style.bottom = '';
-        applyToolbarPosition(toolbarPosition);
+        layoutSatellites();
       }, 160);
     }, 2500);
   }
@@ -3079,6 +3309,7 @@
     void navPill.offsetWidth;
     navPill.classList.add('pp-pill-in');
     navPillActive = true;
+    layoutSatellites();
   }
 
   function hideNavPill() {
@@ -3151,11 +3382,9 @@
 
     // Reserve the toolbar's footprint so the popover never slips underneath
     // (toolbar's z-index is higher and would clip the popover content).
-    var toolbarBlock = MAIN_OFFSET + TOOLBAR_HEIGHT + STACK_GAP;
+    // The sidebar stacks below popovers, so only the viewport bounds apply.
     var topBound = margin;
     var bottomBound = viewportH - margin;
-    if (toolbarPosition.indexOf('top-') === 0) topBound = toolbarBlock;
-    else bottomBound = viewportH - toolbarBlock;
 
     // Allow the popover up to the full available viewport. The popover
     // should only scroll when its content genuinely can't fit anywhere on
@@ -3303,7 +3532,8 @@
   }
 
   function deleteAll() {
-    if (annotations.length === 0 && drawings.length === 0) { shakeBtn(btnDelete); return; }
+    var tuned = extCount();
+    if (annotations.length === 0 && drawings.length === 0 && !tuned) { shakeBtn(btnDelete); return; }
     var count = getUniqueAnnotations().length;
     hidePopover();
     hideTargetHighlight();
@@ -3323,9 +3553,14 @@
     var drawn = drawings.length;
     drawings = [];
     renderDrawings();
+    extCall('clear');
     persist();
     updateCount();
-    showToast(count ? count + ' annotation' + (count !== 1 ? 's' : '') + ' deleted' : drawn + ' drawing' + (drawn !== 1 ? 's' : '') + ' deleted');
+    var gone = [];
+    if (count) gone.push(count + ' annotation' + (count !== 1 ? 's' : ''));
+    if (drawn) gone.push(drawn + ' drawing' + (drawn !== 1 ? 's' : ''));
+    if (tuned) gone.push(tuned + ' style change' + (tuned !== 1 ? 's' : ''));
+    showToast(gone.join(' + ') + ' deleted');
   }
 
   function syncOrphanPinState(ann) {
@@ -3514,6 +3749,7 @@
 
   function refreshAll() {
     positionDrawings();
+    extCall('refresh');
     pruneMissingReferences();
     annotations.forEach(positionPin);
     // Hide pin tip on scroll/resize - pin may have moved or scrolled offscreen.
@@ -3565,8 +3801,9 @@
       }),
       nextId: nextId,
       drawings: drawings.slice(),
+      ext: extCall('snapshot') || null,
     };
-    btnDelete.innerHTML = ico.undo;
+    btnDelete.innerHTML = tb.undo;
     btnDelete.classList.add('pp-undo-btn');
     btnDelete.setAttribute('data-tip', 'Undo');
     btnDelete.setAttribute('data-keys', 'Z');
@@ -3579,7 +3816,7 @@
     undoData = null;
     clearTimeout(undoTimer);
     undoTimer = null;
-    btnDelete.innerHTML = ico.trash;
+    btnDelete.innerHTML = tb.trash;
     btnDelete.classList.remove('pp-undo-btn');
     btnDelete.setAttribute('data-tip', 'Delete all');
     btnDelete.setAttribute('data-keys', 'X,X,X');
@@ -3594,6 +3831,7 @@
       drawings = undoData.drawings.concat(drawings);
       renderDrawings();
     }
+    if (undoData.ext) extCall('restoreSnapshot', undoData.ext);
     clearUndoState();
     items.forEach(function (item) {
       var hasElementTarget = item.el && item.el.isConnected;
@@ -3643,7 +3881,9 @@
 
   /* ── menu panel toggle ─────────────────────────────────── */
   function showMenu() {
-    menuPanel.style.width = Math.max(bar.offsetWidth, 280) + 'px';
+    hideMore();
+    menuPanel.style.width = '280px';
+    layoutSatellites();
     menuPanel.classList.remove('pp-hidden');
     btnShortcuts.classList.add('pp-sc-open');
   }
@@ -4757,7 +4997,7 @@
       });
       html.push('</div>');
     });
-    var inkLines = items ? [] : formatDrawings();
+    var inkLines = items ? [] : formatDrawings().concat(extCall('exportLines') || []);
     if (inkLines.length) html.push('<pre style="margin:0 0 1em 0;white-space:pre-wrap;font:inherit">' + escapeHtml(inkLines.join('\n').trim()) + '</pre>');
     html.push('<p style="color:#666;font-size:12px">URL: ' + escapeHtml(location.href) + '<br/>Viewport: ' + escapeHtml(getViewportLabel()) + '</p>');
     html.push('</div>');
@@ -5051,57 +5291,146 @@
     });
 
     if (!items) lines.push.apply(lines, formatDrawings());
+    if (!items) lines.push.apply(lines, extCall('exportLines') || []);
 
     lines.push('URL: ' + location.href);
     lines.push('Viewport: ' + getViewportLabel());
     return lines.join('\n').trim();
   }
 
-  function copyAll() {
-    if (annotations.length === 0 && drawings.length === 0) { shakeBtn(btnCopy); return; }
+  function hasFeedback() {
+    return annotations.length > 0 || drawings.length > 0 || !!extCount();
+  }
+
+  function feedbackSummary(verb) {
+    var count = getUniqueAnnotations().length;
+    var parts = [];
+    if (count) parts.push(count + ' annotation' + (count !== 1 ? 's' : ''));
+    if (drawings.length) parts.push(drawings.length + ' drawing' + (drawings.length !== 1 ? 's' : ''));
+    var tunedN = extCount();
+    if (tunedN) parts.push(tunedN + ' design change' + (tunedN !== 1 ? 's' : ''));
+    return parts.join(' + ') + ' ' + verb;
+  }
+
+  // Copy the prompt to the clipboard. `from` is the button that flashes.
+  function copyAll(from) {
+    from = from || btnCopy;
+    if (!hasFeedback()) { shakeBtn(from); return; }
     // The "Clear after copy" toggle in the menu makes the plain Copy
     // action behave exactly like the Shift+A shortcut - copy, then wipe.
-    if (clearAfterCopy) { copyAndClear(); return; }
-    var count = getUniqueAnnotations().length;
+    if (clearAfterCopy) { copyAndClear(from); return; }
     writeExportClipboard().then(
       function () {
-        flashBtn(btnCopy, ico.copy);
-        var parts = [];
-        if (count) parts.push(count + ' annotation' + (count !== 1 ? 's' : ''));
-        if (drawings.length) parts.push(drawings.length + ' drawing' + (drawings.length !== 1 ? 's' : ''));
-        showToast(parts.join(' + ') + ' copied');
+        flashBtn(from, from === btnSend ? tb.send : tb.copy);
+        showToast(feedbackSummary('copied'));
       },
-      function () { shakeBtn(btnCopy); }
+      function () { shakeBtn(from); }
     );
   }
 
-  function copyAndClear() {
-    if (annotations.length === 0) { shakeBtn(btnCopy); return; }
-    var count = getUniqueAnnotations().length;
+  function wipeFeedback() {
+    hidePopover();
+    hideTargetHighlight();
+    hideOverlay();
+    // Pins are shared across notes for the same target - dedupe before
+    // removing so we don't try to remove the same DOM node twice.
+    var removed = {};
+    annotations.forEach(function (a) {
+      if (a.pinEl && !removed[a.key]) {
+        removed[a.key] = true;
+        a.pinEl.remove();
+      }
+    });
+    annotations = [];
+    nextId = 1;
+    extCall('clear');
+    persist();
+    updateCount();
+  }
+
+  function copyAndClear(from) {
+    from = from || btnCopy;
+    var tunedCount = extCount();
+    if (annotations.length === 0 && !tunedCount) { shakeBtn(from); return; }
+    var summary = feedbackSummary('copied & cleared');
     saveUndoState();
     writeExportClipboard().then(function () {
-      flashBtn(btnCopy, ico.copy);
-      showToast(count + ' annotation' + (count !== 1 ? 's' : '') + ' copied & cleared');
-      hidePopover();
-      hideTargetHighlight();
-      hideOverlay();
-      // Pins are shared across notes for the same target - dedupe before
-      // removing so we don't try to remove the same DOM node twice.
-      var removed = {};
-      annotations.forEach(function (a) {
-        if (a.pinEl && !removed[a.key]) {
-          removed[a.key] = true;
-          a.pinEl.remove();
-        }
-      });
-      annotations = [];
-      nextId = 1;
-      persist();
-      updateCount();
+      flashBtn(from, from === btnSend ? tb.send : tb.copy);
+      showToast(summary);
+      wipeFeedback();
     }, function () {
-      shakeBtn(btnCopy);
+      shakeBtn(from);
       clearUndoState();
     });
+  }
+
+  /* ── agent bridge ──────────────────────────────────────── */
+  // The background worker (background.js) talks to a local MCP server. When
+  // an agent is attached, Send delivers the prompt straight to it; otherwise
+  // Send falls back to the clipboard, so it always does something useful.
+  var bridge = { connected: false, agent: '' };
+
+  function bridgeAvailable() {
+    return typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.id && typeof chrome.runtime.sendMessage === 'function';
+  }
+
+  function bridgeCall(message, done, ms) {
+    if (!bridgeAvailable()) { done(null); return; }
+    var finished = false;
+    function finish(res) { if (finished) return; finished = true; done(res || null); }
+    var timer = setTimeout(function () { finish(null); }, ms || 3000);
+    try {
+      chrome.runtime.sendMessage(message, function (res) {
+        clearTimeout(timer);
+        if (chrome.runtime.lastError) { finish(null); return; }
+        finish(res);
+      });
+    } catch (e) { clearTimeout(timer); finish(null); }
+  }
+
+  function syncSendState() {
+    btnSend.classList.toggle('pp-bridge-on', bridge.connected);
+    var tip = bridge.connected ? 'Send to ' + (bridge.agent || 'agent') : 'Send to agent (copies the prompt)';
+    btnSend.setAttribute('data-tip', tip);
+    btnSend.setAttribute('aria-label', tip);
+  }
+
+  function refreshBridge() {
+    bridgeCall({ type: 'agimut:status' }, function (res) {
+      bridge.connected = !!(res && res.connected);
+      bridge.agent = (res && res.agent) || '';
+      syncSendState();
+    });
+  }
+
+  function sendFeedback(opts) {
+    if (!hasFeedback()) { shakeBtn(btnSend); return; }
+    var clear = opts && opts.clear !== undefined ? opts.clear : clearAfterCopy;
+    var fallback = function () { clear ? copyAndClear(btnSend) : copyAll(btnSend); };
+    if (!bridge.connected) { fallback(); return; }
+    var summary = feedbackSummary('sent to ' + (bridge.agent || 'agent'));
+    bridgeCall({
+      type: 'agimut:send',
+      payload: {
+        markdown: formatMarkdown(),
+        url: location.href,
+        title: document.title,
+        count: getUniqueAnnotations().length + extCount(),
+        createdAt: Date.now(),
+      },
+    }, function (res) {
+      if (res && res.ok && res.delivered) {
+        flashBtn(btnSend, tb.send);
+        showToast(summary);
+        if (clear) { saveUndoState(); wipeFeedback(); }
+        return;
+      }
+      // Bridge went away between status checks: copy instead and re-probe.
+      bridge.connected = false;
+      syncSendState();
+      fallback();
+      refreshBridge();
+    }, 11000);
   }
 
   /* ── button feedback (#2, #9) ──────────────────────────── */
@@ -5116,7 +5445,7 @@
     var timers = [];
     btn.classList.add('pp-flash-out');
     timers.push(setTimeout(function () {
-      btn.innerHTML = ico.check;
+      btn.innerHTML = btn.closest('.pp-bar') ? tb.check : ico.check;
       btn.classList.remove('pp-flash-out');
       btn.classList.add('pp-flash-in');
       timers.push(setTimeout(function () {
@@ -5150,6 +5479,7 @@
       nextId: nextId,
       _lastAccess: Date.now(),
       drawings: drawings,
+      tune: extCall('serialize') || null,
       items: annotations.map(function (a) {
         return {
           id: a.id,
@@ -5246,6 +5576,7 @@
     loadStoredData(function (data) {
       if (requestId !== restoreRequestId) return;
       if (!data) {
+        extCall('restoreData', null);
         if (annotations.length === 0) updateCount();
         tryRestoreDraft();
         return;
@@ -5347,6 +5678,7 @@
       if (annotations.length === 0) nextId = 1;
       drawings = sanitizeDrawings(data.drawings);
       renderDrawings();
+      extCall('restoreData', data.tune);
       updateCount();
       if (droppedLegacyGroups > 0) persist();
       if (orphanCount > 0) {
@@ -5591,7 +5923,9 @@
   function inputFocused() {
     var t = document.activeElement && document.activeElement.tagName;
     return t === 'INPUT' || t === 'TEXTAREA' || t === 'SELECT' ||
-           (document.activeElement && document.activeElement.isContentEditable);
+           (document.activeElement && document.activeElement.isContentEditable) ||
+           // Design mode inline text editing (tune.js): typed letters are text, never shortcuts.
+           !!extCall('isEditingText');
   }
 
   function isOurUI(el) { return root.contains(el); }
@@ -5717,6 +6051,7 @@
       e.stopPropagation();
       return;
     }
+    if (!moreMenu.contains(e.target) && !btnMore.contains(e.target)) hideMore();
     var menuWasOpen = !menuPanel.classList.contains('pp-hidden');
     if (menuWasOpen &&
         !menuPanel.contains(e.target) &&
@@ -5800,6 +6135,128 @@
 
   function resetTaps() { tapKey = ''; tapCount = 0; clearTimeout(tapTimer); tapTimer = null; }
 
+  /* ── freeze page ───────────────────────────────────────── */
+  // F (or the toolbar button) holds hover-driven and click-away-dismissed UI
+  // (menus, tooltips, popovers, modals) in place so it can be annotated.
+  // - Pointer leave/out and blur events never reach the page, so JS hover
+  //   handlers can't close what they opened.
+  // - Presses and clicks on the page are swallowed (links don't navigate),
+  //   so click-outside handlers don't fire. Agimut's own UI still works.
+  // - CSS :hover rules are cloned onto the elements hovered at freeze time,
+  //   so CSS-only hover menus stay open too.
+  // Press F while the pointer is still over the hovered thing.
+  var frozen = false;
+  var frozenSheet = null;
+  var frozenMarked = [];
+  var lastPageTarget = null;
+  var FREEZE_LEAVE = ['mouseover', 'mouseout', 'mouseenter', 'mouseleave', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'focusout', 'blur'];
+  var FREEZE_PRESS = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click', 'dblclick', 'auxclick'];
+  var FREEZE_ATTR = 'data-pp-hover';
+
+  document.addEventListener('mousemove', function (e) {
+    if (!frozen && e.target instanceof Element && !isOurUI(e.target)) lastPageTarget = e.target;
+  }, true);
+
+  function isPageNode(t) { return !(t instanceof Node) || !isOurUI(t); }
+
+  // Window capture: stops page-side events before any page handler sees them.
+  function freezeLeave(e) {
+    if (frozen && isPageNode(e.target)) e.stopImmediatePropagation();
+  }
+  // Document capture, added after Agimut's own handlers so they run first.
+  function freezePress(e) {
+    if (!frozen || !isPageNode(e.target)) return;
+    e.stopPropagation();
+    if (e.type === 'click' || e.type === 'dblclick' || e.type === 'auxclick') e.preventDefault();
+  }
+  // Events starting inside Agimut's UI would bubble into the page's document
+  // handlers (e.g. a dialog's click-outside check). Stop them at the root.
+  function freezeBubble(e) { if (frozen) e.stopPropagation(); }
+
+  function collectHoverRules(rules, out) {
+    for (var i = 0; i < rules.length; i++) {
+      var r = rules[i];
+      if (r.styleSheet) {
+        try { collectHoverRules(r.styleSheet.cssRules, out); } catch (err) { /* cross-origin */ }
+        continue;
+      }
+      var text = r.cssText;
+      if (text.indexOf(':hover') === -1 || text.indexOf('pinpoint') !== -1) continue;
+      if (r.selectorText !== undefined) {
+        out.push(text.replace(/:hover/g, '[' + FREEZE_ATTR + ']'));
+      } else if (r.cssRules && r.cssRules.length) {
+        // @media / @supports / @layer: keep the wrapper, copy only hover rules
+        // so unrelated rules don't get re-applied later in the cascade.
+        var inner = [];
+        collectHoverRules(r.cssRules, inner);
+        if (inner.length) out.push(text.slice(0, text.indexOf('{') + 1) + inner.join('\n') + '}');
+      }
+    }
+  }
+
+  function freezeHover() {
+    var chain = [];
+    var n = lastPageTarget && lastPageTarget.isConnected ? lastPageTarget : null;
+    if (n) {
+      for (; n && n.nodeType === 1; n = n.parentElement) chain.push(n);
+    } else {
+      chain = Array.prototype.slice.call(document.querySelectorAll(':hover')).filter(function (el) { return !isOurUI(el); });
+    }
+    chain.forEach(function (el) { el.setAttribute(FREEZE_ATTR, ''); });
+    frozenMarked = chain;
+
+    var css = [];
+    var sheets = Array.prototype.slice.call(document.styleSheets);
+    if (document.adoptedStyleSheets) sheets = sheets.concat(Array.prototype.slice.call(document.adoptedStyleSheets));
+    sheets.forEach(function (s) {
+      try {
+        if (s.disabled || (s.media && s.media.length && !window.matchMedia(s.media.mediaText).matches)) return;
+        collectHoverRules(s.cssRules, css);
+      } catch (err) { /* cross-origin sheet */ }
+    });
+    if (!css.length) return;
+    // A constructed sheet is exempt from the page's CSP; <style> is the fallback.
+    try {
+      frozenSheet = new CSSStyleSheet();
+      frozenSheet.replaceSync(css.join('\n'));
+      document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).concat(frozenSheet);
+    } catch (err) {
+      frozenSheet = document.createElement('style');
+      frozenSheet.textContent = css.join('\n');
+      (document.head || document.documentElement).appendChild(frozenSheet);
+    }
+  }
+
+  function unfreezeHover() {
+    frozenMarked.forEach(function (el) { el.removeAttribute(FREEZE_ATTR); });
+    frozenMarked = [];
+    if (!frozenSheet) return;
+    if (frozenSheet instanceof Element) frozenSheet.remove();
+    else document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).filter(function (s) { return s !== frozenSheet; });
+    frozenSheet = null;
+  }
+
+  function setFrozen(on) {
+    on = !!on;
+    if (on === frozen) return;
+    if (on && !active) return;
+    frozen = on;
+    btnFreeze.classList.toggle('pp-active-btn', on);
+    btnFreeze.setAttribute('data-tip', on ? 'Unfreeze page' : 'Freeze page');
+    btnFreeze.setAttribute('aria-label', on ? 'Unfreeze page' : 'Freeze page');
+    btnFreeze.setAttribute('aria-pressed', on ? 'true' : 'false');
+    var act = on ? 'addEventListener' : 'removeEventListener';
+    FREEZE_LEAVE.forEach(function (t) { window[act](t, freezeLeave, true); root[act](t, freezeBubble); });
+    FREEZE_PRESS.forEach(function (t) { document[act](t, freezePress, true); root[act](t, freezeBubble); });
+    if (on) freezeHover(); else unfreezeHover();
+    if (active) showToast(on ? 'Page frozen' : 'Page unfrozen');
+  }
+
+  btnFreeze.addEventListener('click', function (e) {
+    e.stopPropagation();
+    setFrozen(!frozen);
+  });
+
   // Nav pill arrow key navigation (capture phase - fires before textarea stopPropagation)
   document.addEventListener('keydown', function (e) {
     if (!active || !navPillActive || navCurrentId === null) return;
@@ -5839,7 +6296,9 @@
     var k = e.key.toLowerCase();
 
     if (e.key === 'Escape') {
+      if (!moreMenu.classList.contains('pp-hidden')) { hideMore(); resetTaps(); return; }
       if (!menuPanel.classList.contains('pp-hidden')) { hideMenu(); resetTaps(); return; }
+      if (extCall('escape')) { resetTaps(); return; }
       if (penOn) { stopPen(); resetTaps(); return; }
       if (commenting) {
         stopCommenting();
@@ -5865,8 +6324,17 @@
 
     if (e.metaKey || e.ctrlKey || e.altKey) return;
 
+    // Enter on a selected text element starts inline text editing (tune.js),
+    // ahead of keyboard targeting's Enter.
+    if (e.key === 'Enter' && !commenting && !penOn && extCall('enterKey', e)) {
+      e.preventDefault();
+      resetTaps();
+      return;
+    }
+
     // ── keyboard navigation (when enabled + comment mode) ──
-    if (keyNavEnabled && commenting) {
+    // Tune mode reuses the same keyboard targeting; Enter selects instead of annotating.
+    if (keyNavEnabled && (commenting || extCall('wantsKeyNav'))) {
       var dir = null;
       if (e.key === 'ArrowUp' && !e.shiftKey) dir = 'up';
       else if (e.key === 'ArrowDown' && !e.shiftKey) dir = 'down';
@@ -5906,7 +6374,7 @@
 
       // Shift+Enter - toggle the keyboard-navigated element into/out of the
       // multi-target batch, mirroring the Shift+click flow for keyboard users.
-      if (e.key === 'Enter' && e.shiftKey && hovered && !isSkippable(hovered)) {
+      if (commenting && e.key === 'Enter' && e.shiftKey && hovered && !isSkippable(hovered)) {
         e.preventDefault();
         var multiHoverTarget = prepareTarget(makeElementTarget(hovered));
         if (multiHoverTarget) {
@@ -5927,6 +6395,12 @@
       }
 
       // Enter - annotate hovered element
+      if (!commenting && e.key === 'Enter' && hovered && !isSkippable(hovered)) {
+        e.preventDefault();
+        extCall('navSelect', hovered);
+        resetTaps();
+        return;
+      }
       if (e.key === 'Enter' && hovered && !isSkippable(hovered)) {
         e.preventDefault();
         var hoverTarget = prepareTarget(makeElementTarget(hovered));
@@ -5935,6 +6409,21 @@
         resetTaps();
         return;
       }
+    }
+
+    // Keys claimed by sibling tools (T toggles Tune, see tune.js).
+    if (extCall('key', e, k)) {
+      e.preventDefault();
+      resetTaps();
+      return;
+    }
+
+    // F - freeze / unfreeze the page
+    if (k === 'f' && !e.shiftKey) {
+      e.preventDefault();
+      setFrozen(!frozen);
+      resetTaps();
+      return;
     }
 
     // P - toggle pen
@@ -5961,6 +6450,14 @@
       return;
     }
 
+    // V - cursor: no tool, the page is yours
+    if (k === 'v' && !e.shiftKey) {
+      e.preventDefault();
+      enterCursorMode();
+      resetTaps();
+      return;
+    }
+
     // C - toggle comment
     if (k === 'c') {
       e.preventDefault();
@@ -5969,18 +6466,18 @@
       return;
     }
 
-    // Shift+A - copy & clear (instant)
+    // Shift+A - send & clear (instant)
     if (k === 'a' && e.shiftKey) {
       e.preventDefault();
-      copyAndClear();
+      sendFeedback({ clear: true });
       resetTaps();
       return;
     }
 
-    // A - copy all (instant) (#3)
+    // A - send to the agent, or copy when none is connected (#3)
     if (k === 'a') {
       e.preventDefault();
-      copyAll();
+      sendFeedback();
       resetTaps();
       return;
     }
@@ -6069,6 +6566,7 @@
     drawings = [];
     penRedo = [];
     renderDrawings();
+    extCall('resetPage');
     // Multi-select state is page-scoped - a route change abandons whatever
     // batch was being assembled before the navigation.
     clearMultiSelect();
@@ -6092,15 +6590,18 @@
     if (!document.hidden) onNavChange();
   });
   setInterval(onNavChange, 500);
+  setInterval(function () { if (active && !document.hidden) refreshBridge(); }, 8000);
 
   /* ── toolbar wiring ────────────────────────────────────── */
+  btnCursor.addEventListener('click', function (e) { e.stopPropagation(); enterCursorMode(); });
   btnComment.addEventListener('click', function (e) { e.stopPropagation(); commenting ? stopCommenting() : startCommenting(); });
   countEl.addEventListener('click', function (e) {
     e.stopPropagation();
     var uniqueAnns = getUniqueAnnotations();
     if (uniqueAnns.length > 0) navPillTo(uniqueAnns[0]);
   });
-  btnCopy.addEventListener('click', function (e) { e.stopPropagation(); copyAll(); });
+  btnSend.addEventListener('click', function (e) { e.stopPropagation(); sendFeedback(); });
+  btnCopy.addEventListener('click', function (e) { e.stopPropagation(); copyAll(btnCopy); });
   btnDelete.addEventListener('click', function (e) {
     e.stopPropagation();
     if (undoData) undo(); else deleteAll();
@@ -6155,6 +6656,82 @@
   // Stop clicks inside menu from propagating (prevents toolbar close)
   menuPanel.addEventListener('click', function (e) { e.stopPropagation(); });
 
+  /* ── internal core API (tune.js) ──────────────────────── */
+  // Content scripts listed after this file in manifest.json share this
+  // isolated world (the page cannot see it). They register hook objects;
+  // every call is wrapped so a failing tool never breaks the core.
+  function extCall(name, a, b) {
+    var out;
+    for (var i = 0; i < exts.length; i++) {
+      var fn = exts[i] && exts[i][name];
+      if (typeof fn !== 'function') continue;
+      try {
+        var v = fn(a, b);
+        if (out === undefined && v !== undefined) out = v;
+      } catch (err) { /* sibling tool error: ignore */ }
+    }
+    return out;
+  }
+
+  function extCount() { return extCall('count') || 0; }
+
+  try {
+    Object.defineProperty(window, '__pinpointCore', {
+      configurable: true,
+      value: {
+        register: function (hooks) { if (hooks && exts.indexOf(hooks) === -1) exts.push(hooks); },
+        root: root,
+        bar: bar,
+        side: {
+          el: side,
+          head: sideHead,
+          title: side.querySelector('.pp-side-title'),
+          sub: side.querySelector('.pp-side-sub'),
+          actions: side.querySelector('.pp-side-actions'),
+          body: sideBody,
+          empty: side.querySelector('.pp-side-empty'),
+        },
+        isPenOn: function () { return penOn; },
+        expandSide: function () { if (sideCollapsed) setSideCollapsed(false); },
+        sendFeedback: function () { sendFeedback(); },
+        leaveCursor: leaveCursorMode,
+        ext: function (message, done, ms) { bridgeCall(message, done, ms || 15000); },
+        agentName: function () { return bridge.connected ? (bridge.agent || 'agent') : ''; },
+        tbIcon: tb,
+        pi: pi,
+        icon: function (d, s) { return pi(d, s); },
+        ico: ico,
+        isActive: function () { return active; },
+        isCommenting: function () { return commenting; },
+        theme: function () { return uiTheme; },
+        stopCommenting: function () { if (commenting) stopCommenting(); },
+        stopPen: function () { if (penOn) stopPen(); },
+        hidePopover: hidePopover,
+        hideTargetHighlight: hideTargetHighlight,
+        hideMenu: hideMenu,
+        hoverEl: function (el) { hovered = el; showOverlay(el); },
+        hideOverlay: hideOverlay,
+        pickTargetAtPoint: pickTargetAtPoint,
+        isHoverHighlightable: isHoverHighlightable,
+        isSkippable: isSkippable,
+        isOurUI: isOurUI,
+        inputFocused: inputFocused,
+        selectParent: selectParent,
+        selectChild: selectChild,
+        buildSelector: buildSelector,
+        getCleanTag: getCleanTag,
+        getTextPreview: getTextPreview,
+        quoteExportValue: quoteExportValue,
+        getComponentExportLabel: getComponentExportLabel,
+        getDisplayName: function (el) { return getComponentLocalisation(el).displayName || typeName(el); },
+        persist: persist,
+        updateCount: updateCount,
+        showToast: showToast,
+        shake: shakeBtn,
+      },
+    });
+  } catch (e) { /* defineProperty blocked: tools stay off */ }
+
   /* ── optional plugin ───────────────────────────────────── */
   // A local, unshipped module at private/plugin.js can add toolbar actions
   // and shortcuts. It receives a small API instead of reaching into this
@@ -6163,7 +6740,7 @@
   var pluginApi = {
     root: root,
     bar: bar,
-    icon: ph,
+    icon: function (d, s) { return pi(d, s); },
     isActive: function () { return active; },
     theme: function () { return uiTheme; },
     annotations: function () { return annotations.slice(); },
@@ -6225,13 +6802,14 @@
     } catch (e) { /* dynamic import unavailable */ }
   });
 
-  safeStorageGet(['keyNavEnabled', 'clearAfterCopy', 'theme', 'toolbarPosition'], function (data) {
+  safeStorageGet(['keyNavEnabled', 'clearAfterCopy', 'theme', 'toolbarPosition', 'agimutSidebar'], function (data) {
     keyNavEnabled = data.keyNavEnabled !== undefined ? !!data.keyNavEnabled : true;
     keyNavToggle.checked = keyNavEnabled;
     clearAfterCopy = !!data.clearAfterCopy;
     clearAfterCopyToggle.checked = clearAfterCopy;
     applyTheme(data.theme);
     applyToolbarPosition(data.toolbarPosition);
+    loadSidebarState(data.agimutSidebar);
     if (data.toolbarPosition !== toolbarPosition) {
       safeStorageSet({ toolbarPosition: toolbarPosition });
     }
@@ -6257,30 +6835,16 @@
     var br = btn.getBoundingClientRect();
     var tw = barTip.offsetWidth;
     var th = barTip.offsetHeight;
+    // Clamp inside the visible viewport (8px inset). clientWidth excludes
+    // the page scrollbar, which innerWidth counts.
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = document.documentElement.clientHeight || window.innerHeight;
     var left = br.left + br.width / 2 - tw / 2;
-    var preferBelow = toolbarPosition.indexOf('top-') === 0;
-    var top;
-
-    left = Math.max(8, Math.min(left, window.innerWidth - tw - 8));
-
-    // The settings menu stacks above (or below) the toolbar in the
-    // direction the tooltip wants to grow. When it's open, use the
-    // menu's far edge as the anchor instead of the button's so the
-    // tooltip never lands tucked behind the menu panel.
-    var menuIsOpen = !menuPanel.classList.contains('pp-hidden');
-    var awayRect = menuIsOpen ? menuPanel.getBoundingClientRect() : br;
-
-    if (preferBelow) {
-      top = awayRect.bottom + 10;
-      if (top + th > window.innerHeight - 8) {
-        top = Math.max(8, awayRect.top - th - 10);
-      }
-    } else {
-      top = awayRect.top - th - 10;
-      if (top < 8) {
-        top = Math.min(window.innerHeight - th - 8, awayRect.bottom + 10);
-      }
-    }
+    left = Math.max(8, Math.min(left, vw - tw - 8));
+    // Above the control (footer and header both have room there); below
+    // when it would leave the viewport.
+    var top = br.top - th - 8;
+    if (top < 8) top = Math.min(vh - th - 8, br.bottom + 8);
 
     barTip.style.left = left + 'px';
     barTip.style.top = top + 'px';
@@ -6441,7 +7005,13 @@
     }
     if (msg.type === 'agimut-settings') {
       if (msg.theme) applyTheme(msg.theme);
-      if (msg.toolbarPosition) applyToolbarPosition(msg.toolbarPosition);
+      if (msg.toolbarPosition) {
+        sidePos.offset = SIDE_INSET;
+        applyToolbarPosition(msg.toolbarPosition);
+        sidePos.offset = SIDE_INSET;
+        layoutSide();
+        saveSidebarState();
+      }
       if (mounted) refreshAll();
     }
   });

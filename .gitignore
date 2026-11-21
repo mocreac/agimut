@@ -16,3 +16,11 @@ _prod/
 
 # Local, unshipped plugin (kept in a separate private repo)
 private/
+
+# Local agent tooling and notes
+.agents/
+.claude/
+skills-lock.json
+TEXT-EDIT-NOTES.md
+MIGRATION.md
+migration-shots/

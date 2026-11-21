@@ -478,6 +478,21 @@ button {
   color: var(--text);
 }
 
+.bridge-dot {
+  width: 8px;
+  height: 8px;
+  flex-shrink: 0;
+  margin-right: 8px;
+  border-radius: 999px;
+  background: var(--track);
+  transition: background var(--duration) var(--ease);
+}
+
+.bridge-dot.is-on {
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
 .unavailable .label,
 .unavailable .site {
   color: var(--text-soft);
