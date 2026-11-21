@@ -18,6 +18,8 @@ Agimut is a Chrome extension for design review. It lets you pin comments on UI e
 4. Click **Load unpacked** and select the repo directory
 5. Optional: enable **Allow access to file URLs** if you want to annotate local HTML files
 
+The UI layer (`dist/agimut-ui.js`: [UI SDK](https://ui-sdk.dev/) web components and the Phosphor icon map) is a committed build, so a fresh clone loads as is. After changing anything in `src/`, rebuild with `npm install && npm run build` (Node 18+), then reload the extension. `content.js`, `tune.js` and `content.css` are not bundled: edit them and reload. `npm run check` syntax-checks every script.
+
 ## React Grab demo
 
 The repository includes a small React page for testing React Grab alongside Agimut:
@@ -100,6 +102,7 @@ Annotations persist per page and restore on reload. Hash-only changes keep the c
 
 | Key | Action |
 |---|---|
+| **V** | Cursor: no tool on |
 | **C** | Toggle comment mode |
 | **T** | Toggle Tune (live style editing) |
 | **A** | Copy all annotations |
@@ -112,12 +115,12 @@ Annotations persist per page and restore on reload. Hash-only changes keep the c
 
 While Agimut is open it shows one sidebar: the inspector on top, all toolbar buttons pinned at the bottom. Drag it by its header (or the footer's empty area) and it snaps to the nearest left or right edge. The chevron collapses it to the toolbar row; the up arrow in the footer expands it again. Position and collapsed state are remembered.
 
-Tune (the inspector) is the default tool: with comment and draw off, clicking an element inspects it. **T** switches back to it from another tool.
+Agimut opens with no tool on (cursor mode, **V**), so the page stays fully usable. **T** turns on Tune (design mode): clicking an element inspects it, double-clicking text edits it in place.
 
 - **Spacing:** padding and margin (linked or per side), gap for flex and grid, with a box-model overlay while you edit
 - **Size, layout, typography, appearance:** width/height/min/max, display, direction, align, justify, wrap, grid columns, font size/weight, line height, letter spacing, alignment, color, fill, radius, border, opacity, shadow
 - **Controls:** drag a label to scrub, Arrow Up/Down to step (Shift x10, Alt x0.1), click the unit to switch px/rem/%
-- **Undo:** Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z inside Tune. The orange dot resets one property; the header button resets the element
+- **Undo:** Cmd/Ctrl+Z and Shift+Cmd/Ctrl+Z inside Tune. The orange dot resets one property; **Discard** in the changes row reverts every design change on the page in one undoable step
 - **Tokens and utilities:** when a value matches a CSS custom property on `:root`/`html`/`body`, Tune suggests it (click to use it). Elements styled with Tailwind-like classes also get the matching utility (`p-4`, `gap-2`, `rounded-lg`, `text-sm`)
 
 Previews are inline `!important` styles on the target only. They are removed when the toolbar closes and come back on open or reload. **A** copies them in the same prompt as notes and drawings:

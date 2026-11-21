@@ -217,48 +217,43 @@
     CODE: 'code', PRE: 'preformatted',
   };
 
-  /* ── Phosphor icons: icons.js is the single source ─────── */
-  // Every icon is a Phosphor icon (regular weight) from icons.js.
-  function pi(name, size) {
-    var inner = (window.__pinpointIcons || {})[name] || '';
-    size = size || 18;
-    return '<svg width="' + size + '" height="' + size + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true">' + inner + '</svg>';
-  }
-  var ico = {
-    pen:       pi('pencil-simple'),
-    chat:      pi('chat-circle'),
-    copy:      pi('copy'),
-    send:      pi('paper-plane-tilt'),
-    trash:     pi('trash'),
-    trashSm:   pi('trash-simple', 15),
-    close:     pi('x'),
-    pin:       pi('push-pin', 20),
-    arrowUp:   pi('arrow-up', 16),
-    check:     pi('check'),
-    undo:      pi('arrow-counter-clockwise'),
-    sliders:   pi('sliders-horizontal'),
-    eyedropper: pi('eyedropper'),
-    image:     pi('image'),
-    pencilPin: pi('pencil-simple', 14),
-    more:      pi('dots-three'),
-    grip:      pi('dots-six-vertical', 14),
-    collapse:  pi('caret-down', 14),
-    expand:    pi('caret-up', 14),
-  };
+  /* ── icons (Phosphor only, see src/icons.js) ───────────── */
+  // One icon module for every surface: official Phosphor regular SVGs,
+  // inlined by the build into dist/agimut-ui.js (window.__agimutUI). Sizes:
+  // 18 in the footer toolbar, 16 in rows and menus, 14 inside chips / pins.
+  var UI = window.__agimutUI || null;
+  function icon(name, size) { return UI ? UI.icon(name, size) : ''; }
+  // Phosphor file name ('link-simple') or map name, toolbar size by default.
+  function pi(name, size) { return icon(name, size || 18); }
+
   var tb = {
-    cursor:   pi('cursor'),
-    comment:  pi('chat-circle'),
-    draw:     pi('pencil-simple'),
-    design:   pi('selection'),
-    freeze:   pi('pause'),
-    send:     pi('paper-plane-tilt'),
-    copy:     pi('copy'),
-    trash:    pi('trash'),
-    settings: pi('sliders-horizontal'),
-    close:    pi('x'),
-    more:     pi('dots-three'),
-    check:    pi('check'),
-    undo:     pi('arrow-counter-clockwise'),
+    cursor:   icon('cursor', 18),
+    comment:  icon('comment', 18),
+    draw:     icon('draw', 18),
+    design:   icon('design', 18),
+    freeze:   icon('freeze', 18),
+    send:     icon('send', 18),
+    copy:     icon('copy', 18),
+    trash:    icon('trash', 18),
+    settings: icon('settings', 18),
+    close:    icon('close', 18),
+    more:     icon('more', 18),
+    check:    icon('check', 18),
+    undo:     icon('undo', 18),
+    expand:   icon('expand', 16),
+  };
+
+  var ico = {
+    copy:      icon('copy', 16),
+    trashSm:   icon('trash', 15),
+    close:     icon('close', 16),
+    check:     icon('check', 16),
+    arrowUp:   icon('arrowUp', 16),
+    eyedropper: icon('pickRef', 16),
+    pencilPin: icon('pencil', 14),
+    image:     icon('image', 16),
+    grip:      icon('grip', 14),
+    collapse:  icon('collapse', 16),
   };
 
   var logoSvg = '<svg width="22" height="17" viewBox="83 68 378 289" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"><path d="M113.279 198.073L225.785 327.192V98.2M225.785 327.192L331.751 122.192H430.911"/></svg>';
@@ -333,28 +328,45 @@
   pinLayer.className = 'pp-pin-layer';
   root.appendChild(pinLayer);
 
-  // toolbar
-  var bar = document.createElement('div');
+  // toolbar: a UI SDK toolbar (one tab stop, arrow keys between tools).
+  // Every button sits in a <ui-toolbar-button>; Settings and More are a
+  // UI SDK popover and menu opened from their toolbar buttons.
+  function barBtn(cls, tip, keys, iconHtml, extra) {
+    return '<ui-toolbar-button><button type="button" class="pp-bar-btn ' + cls + '" data-tip="' + tip + '"' +
+      (keys ? ' data-keys="' + keys + '"' : '') + ' aria-label="' + tip + '"' + (extra || '') + '>' + iconHtml + '</button></ui-toolbar-button>';
+  }
+  var bar = document.createElement('ui-toolbar');
   bar.className = 'pp-bar pp-side-foot';
+  bar.setAttribute('aria-label', 'Agimut tools');
   bar.innerHTML =
-    '<button class="pp-bar-btn pp-btn-cursor" data-tip="Cursor (no tool)" data-keys="V" aria-label="Cursor, no tool" aria-pressed="false">' + tb.cursor + '</button>' +
-    '<button class="pp-bar-btn pp-btn-comment" data-tip="Comment" data-keys="C" aria-label="Comment">' + tb.comment + '</button>' +
-    '<button class="pp-bar-btn pp-btn-pen" data-tip="Draw" data-keys="P" aria-label="Draw">' + tb.draw + '</button>' +
-    '<button class="pp-bar-btn pp-btn-tune" data-tip="Design mode" data-keys="T" aria-label="Design mode">' + tb.design + '</button>' +
-    '<button class="pp-bar-btn pp-btn-freeze" data-tip="Freeze page" data-keys="F" aria-label="Freeze page">' + tb.freeze + '</button>' +
-    '<div class="pp-bar-sep pp-sep-a"></div>' +
+    barBtn('pp-btn-cursor', 'Cursor (no tool)', 'V', tb.cursor, ' aria-pressed="false"') +
+    barBtn('pp-btn-comment', 'Comment', 'C', tb.comment) +
+    barBtn('pp-btn-pen', 'Draw', 'P', tb.draw) +
+    barBtn('pp-btn-tune', 'Design mode', 'T', tb.design) +
+    barBtn('pp-btn-freeze', 'Freeze page', 'F', tb.freeze) +
+    '<ui-toolbar-separator class="pp-bar-sep pp-sep-a"></ui-toolbar-separator>' +
     '<span class="pp-send-wrap">' +
-      '<button class="pp-bar-btn pp-btn-send" data-tip="Send to agent" data-keys="A" aria-label="Send to agent">' + tb.send + '</button>' +
+      barBtn('pp-btn-send', 'Send to agent', 'A', tb.send) +
       '<span class="pp-count pp-hidden"></span>' +
     '</span>' +
-    '<button class="pp-bar-btn pp-btn-copy" data-tip="Copy prompt" aria-label="Copy prompt">' + tb.copy + '</button>' +
-    '<div class="pp-bar-sep pp-sep-b"></div>' +
-    '<button class="pp-bar-btn pp-btn-delete" data-tip="Delete all" data-keys="X,X,X" aria-label="Delete all">' + tb.trash + '</button>' +
-    '<div class="pp-bar-sep pp-sep-c"></div>' +
-    '<button class="pp-bar-btn pp-btn-shortcuts" data-tip="Settings" aria-label="Settings">' + tb.settings + '</button>' +
-    '<button class="pp-bar-btn pp-btn-close" data-tip="Disable on this site" data-keys="Esc" aria-label="Disable on this site">' + tb.close + '</button>' +
-    '<button class="pp-bar-btn pp-btn-more" data-tip="More" aria-label="More actions" aria-haspopup="menu" aria-expanded="false">' + tb.more + '</button>' +
-    '<button class="pp-bar-btn pp-btn-expand" data-tip="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false">' + ico.expand + '</button>';
+    barBtn('pp-btn-copy', 'Copy prompt', '', tb.copy) +
+    '<ui-toolbar-separator class="pp-bar-sep pp-sep-b"></ui-toolbar-separator>' +
+    barBtn('pp-btn-delete', 'Delete all', 'X,X,X', tb.trash) +
+    '<ui-toolbar-separator class="pp-bar-sep pp-sep-c"></ui-toolbar-separator>' +
+    '<ui-popover class="pp-pop-root pp-settings-root">' +
+      '<ui-toolbar-button><ui-popover-trigger>' +
+        '<button type="button" class="pp-bar-btn pp-btn-shortcuts" data-tip="Settings" aria-label="Settings">' + tb.settings + '</button>' +
+      '</ui-popover-trigger></ui-toolbar-button>' +
+      '<ui-popover-content class="pp-menu" anchor="#pinpoint-root > .pp-side" side="right" align="end" side-offset="8" collision-padding="14" aria-label="Settings and shortcuts"></ui-popover-content>' +
+    '</ui-popover>' +
+    barBtn('pp-btn-close', 'Disable on this site', 'Esc', tb.close) +
+    '<ui-menu class="pp-pop-root pp-more-root">' +
+      '<ui-toolbar-button><ui-menu-trigger>' +
+        '<button type="button" class="pp-bar-btn pp-btn-more" data-tip="More" aria-label="More actions">' + tb.more + '</button>' +
+      '</ui-menu-trigger></ui-toolbar-button>' +
+      '<ui-menu-content class="pp-more" anchor="#pinpoint-root > .pp-side" side="right" align="end" side-offset="8" collision-padding="14" aria-label="More actions"></ui-menu-content>' +
+    '</ui-menu>' +
+    barBtn('pp-btn-expand', 'Expand sidebar', '', tb.expand, ' aria-expanded="false"');
 
   /* ── sidebar shell ─────────────────────────────────────── */
   // One fixed panel while Agimut is open: header (drag handle, selection
@@ -378,9 +390,12 @@
   var sideBody = side.querySelector('.pp-side-body');
   var btnCollapse = side.querySelector('.pp-side-collapse');
 
-  var barTip = document.createElement('div');
-  barTip.className = 'pp-bar-tip';
-  root.appendChild(barTip);
+  // One shared UI SDK tooltip for every [data-tip] control (see "tooltips").
+  var tipRoot = document.createElement('ui-tooltip');
+  tipRoot.className = 'pp-tip-root';
+  tipRoot.innerHTML = '<ui-tooltip-content class="pp-bar-tip" side="top" side-offset="8" collision-padding="8"></ui-tooltip-content>';
+  root.appendChild(tipRoot);
+  var barTip = tipRoot.firstChild;
 
   // Floating tooltip for pin hover - shows a preview of the annotation
   // comment so users can scan annotations without clicking each pin open.
@@ -402,9 +417,9 @@
   navPill.className = 'pp-nav-pill pp-hidden';
   navPill.setAttribute('aria-label', 'Annotation navigator');
   navPill.innerHTML =
-    '<button class="pp-nav-btn pp-nav-prev" aria-label="Previous annotation">' + pi('arrow-up', 14) + '</button>' +
+    '<button class="pp-nav-btn pp-nav-prev" aria-label="Previous annotation">' + icon('arrowLeft', 14) + '</button>' +
     '<span class="pp-nav-label"></span>' +
-    '<button class="pp-nav-btn pp-nav-next" aria-label="Next annotation">' + pi('arrow-up', 14) + '</button>';
+    '<button class="pp-nav-btn pp-nav-next" aria-label="Next annotation">' + icon('arrowRight', 14) + '</button>';
   root.appendChild(navPill);
 
   var navPrev = navPill.querySelector('.pp-nav-prev');
@@ -427,27 +442,21 @@
   root.appendChild(toggle);
 
   /* ── menu panel (settings + shortcuts) ─────────────────── */
-  var menuPanel = document.createElement('div');
-  menuPanel.className = 'pp-menu pp-hidden';
-  menuPanel.setAttribute('role', 'region');
-  menuPanel.setAttribute('aria-label', 'Menu');
+  // A UI SDK popover opened by the Settings toolbar button; its switches are
+  // UI SDK switches. Placement, focus, Escape and outside presses are UI SDK's.
+  var settingsRoot = bar.querySelector('.pp-settings-root');
+  var menuPanel = settingsRoot.querySelector('ui-popover-content');
+  function switchRow(label, cls) {
+    return '<label class="pp-menu-row">' +
+        '<span class="pp-menu-label">' + label + '</span>' +
+        '<ui-switch class="pp-switch ' + cls + '"><ui-switch-thumb class="pp-switch-thumb"></ui-switch-thumb></ui-switch>' +
+      '</label>';
+  }
   menuPanel.innerHTML =
     '<div class="pp-menu-section">' +
       '<div class="pp-sc-title">Settings</div>' +
-      '<div class="pp-menu-row">' +
-        '<span class="pp-menu-label">Keyboard navigation</span>' +
-        '<label class="pp-switch-label">' +
-          '<input type="checkbox" class="pp-switch-input pp-keynav-toggle">' +
-          '<span class="pp-switch-track"></span>' +
-        '</label>' +
-      '</div>' +
-      '<div class="pp-menu-row">' +
-        '<span class="pp-menu-label">Clear after copy</span>' +
-        '<label class="pp-switch-label">' +
-          '<input type="checkbox" class="pp-switch-input pp-clearcopy-toggle">' +
-          '<span class="pp-switch-track"></span>' +
-        '</label>' +
-      '</div>' +
+      switchRow('Keyboard navigation', 'pp-keynav-toggle') +
+      switchRow('Clear after copy', 'pp-clearcopy-toggle') +
     '</div>' +
     '<div class="pp-menu-divider"></div>' +
     '<div class="pp-menu-section">' +
@@ -471,7 +480,6 @@
       '<div class="pp-sc-row"><span class="pp-sc-label">Move selection</span><div class="pp-sc-keys"><kbd class="pp-key">\u2190</kbd><kbd class="pp-key">\u2191</kbd><kbd class="pp-key">\u2193</kbd><kbd class="pp-key">\u2192</kbd></div></div>' +
       '<div class="pp-sc-row"><span class="pp-sc-label">Parent / child</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd><kbd class="pp-key">\u2191</kbd><kbd class="pp-key">\u2193</kbd></div></div>' +
     '</div>';
-  root.appendChild(menuPanel);
 
   /* ── button refs ───────────────────────────────────────── */
   var btnComment = bar.querySelector('.pp-btn-comment');
@@ -494,11 +502,9 @@
   // row that clicks the real button, so state, shortcuts and listeners are
   // unchanged. Collapsed, the classic single row shows them all.
   var PRIMARY_BTN = /\bpp-btn-(cursor|comment|pen|tune|send|delete|shortcuts|close|more|expand)\b/;
-  var moreMenu = document.createElement('div');
-  moreMenu.className = 'pp-more pp-hidden';
-  moreMenu.setAttribute('role', 'menu');
-  moreMenu.setAttribute('aria-label', 'More actions');
-  root.appendChild(moreMenu);
+  var moreRoot = bar.querySelector('.pp-more-root');
+  var moreMenu = moreRoot.querySelector('ui-menu-content');
+  var moreButtons = [];
 
   function overflowButtons() {
     return Array.prototype.filter.call(bar.querySelectorAll('.pp-bar-btn'), function (b) {
@@ -512,25 +518,31 @@
     }));
   }
 
+  // Rows are UI SDK menu items (roving focus, typeahead, Escape) rebuilt on
+  // open; choosing one clicks the real toolbar button.
   function buildMoreMenu() {
+    moreButtons = overflowButtons().filter(function (b) {
+      // Plugin buttons can stay hidden until they are configured.
+      return !b.classList.contains('pp-hidden');
+    });
     moreMenu.innerHTML = '';
-    overflowButtons().forEach(function (b) {
-      var row = document.createElement('button');
-      row.type = 'button';
+    moreButtons.forEach(function (b, i) {
+      var row = document.createElement('ui-menu-item');
+      row.setAttribute('value', String(i));
       row.className = 'pp-more-row' + (b.classList.contains('pp-active-btn') ? ' pp-more-on' : '');
-      row.setAttribute('role', 'menuitem');
-      var icon = document.createElement('span');
-      icon.className = 'pp-more-icon';
-      icon.innerHTML = b.innerHTML;
+      var ic = document.createElement('span');
+      ic.className = 'pp-more-icon';
+      ic.innerHTML = b.innerHTML;
       var label = document.createElement('span');
       label.className = 'pp-more-label';
       label.textContent = b.getAttribute('data-tip') || b.getAttribute('aria-label') || '';
-      row.appendChild(icon);
+      row.appendChild(ic);
       row.appendChild(label);
       var keys = b.getAttribute('data-keys');
       if (keys) {
         var kw = document.createElement('span');
         kw.className = 'pp-more-keys';
+        kw.setAttribute('aria-hidden', 'true');
         keys.split(',').forEach(function (k) {
           var kbd = document.createElement('kbd');
           kbd.className = 'pp-key';
@@ -540,56 +552,50 @@
         row.appendChild(kw);
       }
       if (b.classList.contains('pp-btn-close')) row.classList.add('pp-more-danger');
-      row.addEventListener('click', function (e) {
-        e.stopPropagation();
-        hideMore();
-        b.click();
-      });
       moreMenu.appendChild(row);
     });
   }
 
-  function showMore(fromKeyboard) {
-    hideMenu();
-    buildMoreMenu();
-    moreMenu.classList.remove('pp-hidden');
-    btnMore.setAttribute('aria-expanded', 'true');
-    btnMore.classList.add('pp-sc-open');
-    layoutSatellites();
-    var first = moreMenu.querySelector('.pp-more-row');
-    if (first && fromKeyboard) try { first.focus({ preventScroll: true }); } catch (e) { /* */ }
-  }
+  function popupOpen(rootEl) { return !!(rootEl && rootEl.api && rootEl.api.isOpen && rootEl.api.isOpen()); }
+  function closePopup(rootEl) { if (popupOpen(rootEl)) rootEl.api.close(); }
 
-  function hideMore() {
-    if (moreMenu.classList.contains('pp-hidden')) return;
-    moreMenu.classList.add('pp-hidden');
-    btnMore.setAttribute('aria-expanded', 'false');
-    btnMore.classList.remove('pp-sc-open');
-  }
+  function hideMore() { closePopup(moreRoot); }
 
-  btnMore.addEventListener('click', function (e) {
-    e.stopPropagation();
-    if (moreMenu.classList.contains('pp-hidden')) showMore(e.detail === 0); else hideMore();
+  moreRoot.addEventListener('openchange', function (e) {
+    if (e.detail && e.detail.value) { hideBarTip(); buildMoreMenu(); }
+  });
+  moreRoot.addEventListener('action', function (e) {
+    var b = moreButtons[+(e.detail && e.detail.value)];
+    if (b) setTimeout(function () { b.click(); }, 0);
   });
   moreMenu.addEventListener('click', function (e) { e.stopPropagation(); });
-  moreMenu.addEventListener('keydown', function (e) {
-    var rows = Array.prototype.slice.call(moreMenu.querySelectorAll('.pp-more-row'));
-    var i = rows.indexOf(document.activeElement);
-    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-      e.preventDefault();
-      e.stopPropagation();
-      var n = rows.length;
-      if (n) rows[(i + (e.key === 'ArrowDown' ? 1 : -1) + n) % n].focus();
-    } else if (e.key === 'Escape') {
-      e.preventDefault();
-      e.stopPropagation();
-      hideMore();
-      btnMore.focus();
-    }
-  });
+  // Roving focus only visits the buttons the footer shows: expanded, the
+  // overflow buttons (Freeze, Copy, plugin buttons) leave the toolbar's item
+  // set (their <ui-toolbar-button> wrapper is removed) and are reached from
+  // More instead; collapsed, every button is an item again.
+  function syncToolbarItems() {
+    Array.prototype.forEach.call(bar.querySelectorAll('.pp-bar-btn'), function (b) {
+      // Settings / More triggers keep their fixed wrapper outside the trigger.
+      if (b.closest('ui-menu, ui-popover')) return;
+      var item = !b.classList.contains('pp-hidden') &&
+        (sideCollapsed || PRIMARY_BTN.test(b.className) || b.classList.contains('pp-undo-btn'));
+      var wrap = b.parentNode;
+      var wrapped = wrap && wrap.localName === 'ui-toolbar-button';
+      if (item && !wrapped) {
+        var w = document.createElement('ui-toolbar-button');
+        wrap.insertBefore(w, b);
+        w.appendChild(b);
+      } else if (!item && wrapped) {
+        wrap.parentNode.insertBefore(b, wrap);
+        wrap.remove();
+        b.tabIndex = -1;
+      }
+    });
+  }
+
   if (typeof MutationObserver !== 'undefined') {
     try {
-      new MutationObserver(syncMoreBadge).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
+      new MutationObserver(function () { syncMoreBadge(); syncToolbarItems(); }).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
     } catch (e) { /* badge just won't update */ }
   }
 
@@ -621,6 +627,7 @@
   var sidePos = { side: 'left', anchor: 'bottom', offset: SIDE_INSET };
   var sideCollapsed = false;
   var sideDragging = null;
+  syncToolbarItems();
 
   function sideCorner() { return sidePos.anchor + '-' + sidePos.side; }
 
@@ -659,6 +666,7 @@
     side.classList.toggle('pp-side-collapsed', sideCollapsed);
     btnCollapse.setAttribute('aria-expanded', sideCollapsed ? 'false' : 'true');
     btnExpand.setAttribute('aria-expanded', sideCollapsed ? 'false' : 'true');
+    syncToolbarItems();
     if (!silent) { hideBarTip(); hideMore(); layoutSide(); saveSidebarState(); }
   }
 
@@ -691,9 +699,11 @@
     var horiz = sidePos.side === 'left' ? 'left' : 'right';
     var x = sidePos.side === 'left' ? r.right + SAT_GAP : vw - r.left + SAT_GAP;
     var bottom = Math.max(SIDE_INSET, vh - r.bottom);
-    setEdge(menuPanel, horiz, x, 'bottom', bottom);
-    setEdge(moreMenu, horiz, x, 'bottom', bottom);
-    menuPanel.style.maxHeight = Math.max(120, vh - bottom - SIDE_INSET) + 'px';
+    // Settings + More are UI SDK popups anchored to the sidebar, on its page side.
+    [menuPanel, moreMenu].forEach(function (p) {
+      p.setAttribute('side', sidePos.side === 'left' ? 'right' : 'left');
+      p.setAttribute('align', sidePos.anchor === 'bottom' ? 'end' : 'start');
+    });
     setEdge(navPill, horiz, x, 'bottom', bottom);
     var tb = bottom + (navPillActive ? (navPill.offsetHeight || 40) + 4 : 0);
     setEdge(toast, horiz, x, 'bottom', tb);
@@ -3881,22 +3891,18 @@
 
   /* ── menu panel toggle ─────────────────────────────────── */
   function showMenu() {
-    hideMore();
-    menuPanel.style.width = '280px';
-    layoutSatellites();
-    menuPanel.classList.remove('pp-hidden');
-    btnShortcuts.classList.add('pp-sc-open');
+    if (settingsRoot.api && !popupOpen(settingsRoot)) settingsRoot.api.open();
   }
 
-  function hideMenu() {
-    menuPanel.classList.add('pp-hidden');
-    btnShortcuts.classList.remove('pp-sc-open');
-  }
+  function hideMenu() { closePopup(settingsRoot); }
 
   function toggleMenu() {
-    if (menuPanel.classList.contains('pp-hidden')) showMenu();
-    else hideMenu();
+    if (popupOpen(settingsRoot)) hideMenu(); else showMenu();
   }
+
+  settingsRoot.addEventListener('openchange', function (e) {
+    if (e.detail && e.detail.value) hideBarTip();
+  });
 
   /* ── keyboard navigation ────────────────────────────────── */
   var NAV_SELECTOR = 'a, button, input, select, textarea, img, video, audio, ' +
@@ -6051,13 +6057,6 @@
       e.stopPropagation();
       return;
     }
-    if (!moreMenu.contains(e.target) && !btnMore.contains(e.target)) hideMore();
-    var menuWasOpen = !menuPanel.classList.contains('pp-hidden');
-    if (menuWasOpen &&
-        !menuPanel.contains(e.target) &&
-        !btnShortcuts.contains(e.target)) {
-      hideMenu();
-    }
     if (isOurUI(e.target)) return;
 
     if (referencePicking && referenceEditor) {
@@ -6279,6 +6278,10 @@
 
   document.addEventListener('keydown', function (e) {
     if (!active) return;
+    // Keys typed in an open UI SDK menu / popover (typeahead, arrows, Space
+    // on a switch) belong to it, not to the page-level shortcuts.
+    if (e.key !== 'Escape' && e.target && e.target.closest &&
+        e.target.closest('[data-slot="menu-content"], [data-slot="popover-content"]')) return;
 
     if (popover || inputFocused()) {
       if (e.key === 'Escape' && popover) {
@@ -6296,8 +6299,10 @@
     var k = e.key.toLowerCase();
 
     if (e.key === 'Escape') {
-      if (!moreMenu.classList.contains('pp-hidden')) { hideMore(); resetTaps(); return; }
-      if (!menuPanel.classList.contains('pp-hidden')) { hideMenu(); resetTaps(); return; }
+      // UI SDK popups close themselves on Escape (and mark it handled).
+      if (e.defaultPrevented) { resetTaps(); return; }
+      if (popupOpen(moreRoot)) { hideMore(); resetTaps(); return; }
+      if (popupOpen(settingsRoot)) { hideMenu(); resetTaps(); return; }
       if (extCall('escape')) { resetTaps(); return; }
       if (penOn) { stopPen(); resetTaps(); return; }
       if (commenting) {
@@ -6606,7 +6611,8 @@
     e.stopPropagation();
     if (undoData) undo(); else deleteAll();
   });
-  btnShortcuts.addEventListener('click', function (e) { e.stopPropagation(); toggleMenu(); });
+  btnShortcuts.addEventListener('click', function (e) { e.stopPropagation(); });
+  btnMore.addEventListener('click', function (e) { e.stopPropagation(); });
   btnClose.addEventListener('click', function (e) { e.stopPropagation(); deactivate(true); });
   toggle.addEventListener('click', function (e) { e.stopPropagation(); activate(); });
 
@@ -6643,13 +6649,13 @@
   var keyNavToggle = menuPanel.querySelector('.pp-keynav-toggle');
   var clearAfterCopyToggle = menuPanel.querySelector('.pp-clearcopy-toggle');
 
-  keyNavToggle.addEventListener('change', function () {
-    keyNavEnabled = this.checked;
+  keyNavToggle.addEventListener('checkedchange', function (e) {
+    keyNavEnabled = !!e.detail.value;
     safeStorageSet({ keyNavEnabled: keyNavEnabled });
   });
 
-  clearAfterCopyToggle.addEventListener('change', function () {
-    clearAfterCopy = this.checked;
+  clearAfterCopyToggle.addEventListener('checkedchange', function (e) {
+    clearAfterCopy = !!e.detail.value;
     safeStorageSet({ clearAfterCopy: clearAfterCopy });
   });
 
@@ -6698,9 +6704,10 @@
         ext: function (message, done, ms) { bridgeCall(message, done, ms || 15000); },
         agentName: function () { return bridge.connected ? (bridge.agent || 'agent') : ''; },
         tbIcon: tb,
+        icon: icon,
         pi: pi,
-        icon: function (d, s) { return pi(d, s); },
         ico: ico,
+        ui: UI,
         isActive: function () { return active; },
         isCommenting: function () { return commenting; },
         theme: function () { return uiTheme; },
@@ -6740,7 +6747,15 @@
   var pluginApi = {
     root: root,
     bar: bar,
-    icon: function (d, s) { return pi(d, s); },
+    // Phosphor only: a semantic name from src/icons.js or a Phosphor file name
+    // ('link'). Raw path data from older plugins still renders (256 grid).
+    icon: function (name, size) {
+      if (/^M[\d.,\s-]/.test(String(name || ''))) {
+        var s = size || 18;
+        return '<svg class="pp-ico" width="' + s + '" height="' + s + '" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="' + name + '"/></svg>';
+      }
+      return icon(name, size || 18);
+    },
     isActive: function () { return active; },
     theme: function () { return uiTheme; },
     annotations: function () { return annotations.slice(); },
@@ -6752,8 +6767,12 @@
       if (opts.keys) btn.setAttribute('data-keys', opts.keys);
       btn.setAttribute('aria-label', opts.tip || '');
       btn.innerHTML = opts.icon || '';
+      btn.type = 'button';
       btn.addEventListener('click', function (e) { e.stopPropagation(); if (opts.onClick) opts.onClick(e); });
-      bar.insertBefore(btn, btnDelete);
+      var wrap = document.createElement('ui-toolbar-button');
+      wrap.appendChild(btn);
+      bar.insertBefore(wrap, btnDelete.closest('ui-toolbar-button') || btnDelete);
+      syncToolbarItems();
       return btn;
     },
     addShortcut: function (label, keys, handler) {
@@ -6815,59 +6834,84 @@
     }
   });
 
-  /* ── custom tooltips ──────────────────────────────────── */
+  /* ── tooltips ─────────────────────────────────────────── */
+  // Every control with data-tip (toolbar, sidebar header, Design mode panel,
+  // plugin buttons) shares one UI SDK tooltip. UI SDK places it (top, flips
+  // below when there is no room, clamps to the viewport), renders it in the
+  // top layer and closes it on Escape; this code only decides when. Pointer:
+  // after 400ms, then at once while moving along a row of controls (UI SDK's
+  // tooltip grouping). Keyboard focus shows it at once.
   var barTipTimer = null;
+  var barTipFor = null;
+  var barTipClosedAt = 0;
+
+  function fillBarTip(btn) {
+    var label = btn.getAttribute('data-tip');
+    if (!label) return false;
+    var keys = btn.getAttribute('data-keys');
+    barTip.textContent = '';
+    var l = document.createElement('span');
+    l.className = 'pp-bar-tip-label';
+    l.textContent = label;
+    barTip.appendChild(l);
+    if (keys) {
+      var kw = document.createElement('div');
+      kw.className = 'pp-bar-tip-keys';
+      keys.split(',').forEach(function (k) {
+        var kbd = document.createElement('kbd');
+        kbd.className = 'pp-key';
+        kbd.textContent = k;
+        kw.appendChild(kbd);
+      });
+      barTip.appendChild(kw);
+    }
+    return true;
+  }
 
   function showBarTip(btn) {
-    var label = btn.getAttribute('data-tip');
-    if (!label) return;
-    var keys = btn.getAttribute('data-keys');
-    var html = '<span class="pp-bar-tip-label">' + label + '</span>';
-    if (keys) {
-      html += '<div class="pp-bar-tip-keys">';
-      keys.split(',').forEach(function (k) {
-        html += '<kbd class="pp-key">' + k + '</kbd>';
-      });
-      html += '</div>';
-    }
-    barTip.innerHTML = html;
-    barTip.classList.add('pp-on');
-    var br = btn.getBoundingClientRect();
-    var tw = barTip.offsetWidth;
-    var th = barTip.offsetHeight;
-    // Clamp inside the visible viewport (8px inset). clientWidth excludes
-    // the page scrollbar, which innerWidth counts.
-    var vw = document.documentElement.clientWidth || window.innerWidth;
-    var vh = document.documentElement.clientHeight || window.innerHeight;
-    var left = br.left + br.width / 2 - tw / 2;
-    left = Math.max(8, Math.min(left, vw - tw - 8));
-    // Above the control (footer and header both have room there); below
-    // when it would leave the viewport.
-    var top = br.top - th - 8;
-    if (top < 8) top = Math.min(vh - th - 8, br.bottom + 8);
-
-    barTip.style.left = left + 'px';
-    barTip.style.top = top + 'px';
+    if (!btn.isConnected || !tipRoot.api || !fillBarTip(btn)) return;
+    // Not over an open menu / popover of our own.
+    if (popupOpen(moreRoot) || popupOpen(settingsRoot)) return;
+    barTipFor = btn;
+    try { tipRoot.api.open({ anchor: btn }); } catch (err) { /* */ }
   }
 
   function hideBarTip() {
     clearTimeout(barTipTimer);
     barTipTimer = null;
-    barTip.classList.remove('pp-on');
+    if (barTipFor) barTipClosedAt = Date.now();
+    barTipFor = null;
+    if (popupOpen(tipRoot)) tipRoot.api.close();
+  }
+
+  function tipTarget(t) {
+    return t && t.nodeType === 1 && t.hasAttribute('data-tip') && root.contains(t) ? t : null;
   }
 
   root.addEventListener('mouseenter', function (e) {
-    var btn = e.target.closest('[data-tip]');
-    if (!btn || !root.contains(btn)) return;
+    var btn = tipTarget(e.target);
+    if (!btn) return;
     clearTimeout(barTipTimer);
-    barTipTimer = setTimeout(function () { showBarTip(btn); }, 400);
+    var warm = barTipFor || Date.now() - barTipClosedAt < 500;
+    barTipTimer = setTimeout(function () { showBarTip(btn); }, warm ? 0 : 400);
   }, true);
 
   root.addEventListener('mouseleave', function (e) {
-    var btn = e.target.closest('[data-tip]');
-    if (!btn || !root.contains(btn)) return;
+    if (!tipTarget(e.target)) return;
     hideBarTip();
   }, true);
+
+  root.addEventListener('focusin', function (e) {
+    var btn = tipTarget(e.target);
+    if (!btn) return;
+    var visible = false;
+    try { visible = btn.matches(':focus-visible'); } catch (err) { /* */ }
+    if (visible) { clearTimeout(barTipTimer); showBarTip(btn); }
+  });
+
+  root.addEventListener('focusout', function (e) {
+    if (tipTarget(e.target) && e.target === barTipFor) hideBarTip();
+  });
 
   root.addEventListener('click', function () { hideBarTip(); }, true);
 

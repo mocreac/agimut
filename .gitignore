@@ -17,6 +17,9 @@ _prod/
 # Local, unshipped plugin (kept in a separate private repo)
 private/
 
+# Build dependencies (dist/ is committed)
+node_modules/
+
 # Local agent tooling and notes
 .agents/
 .claude/

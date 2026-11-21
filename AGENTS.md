@@ -4,7 +4,7 @@ This file provides guidance to Codex (Codex.ai/code) when working with code in t
 
 ## What is Agimut
 
-Agimut is a Chrome extension (Manifest V3) for adding design review annotations to web pages and local HTML files. Users hover elements or select text, add comments, optionally reference nearby elements, and export structured markdown for agent-assisted fixes. There is no build step. The extension loads `content.js` and `content.css` directly as content scripts.
+Agimut is a Chrome extension (Manifest V3) for adding design review annotations to web pages and local HTML files. Users hover elements or select text, add comments, optionally reference nearby elements, and export structured markdown for agent-assisted fixes. The extension loads `dist/agimut-ui.js` (a small committed build: UI SDK web components + the Phosphor icon map), then `content.js`, `tune.js` and `content.css` as content scripts. `content.js` and `tune.js` are not bundled.
 
 ## Loading for development
 
@@ -13,7 +13,7 @@ Agimut is a Chrome extension (Manifest V3) for adding design review annotations 
 3. Click "Load unpacked" and select this directory
 4. Optional: enable "Allow access to file URLs" to test local HTML files
 
-There is no build, bundler, or package manager. Edit files and reload the extension.
+Edit `content.js` / `tune.js` / `content.css` and reload the extension. Only when `src/` changes: `npm install && npm run build` (writes the committed `dist/agimut-ui.js`). See CLAUDE.md.
 
 ## Architecture
 

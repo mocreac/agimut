@@ -1,0 +1,16 @@
+{
+  "name": "agimut",
+  "private": true,
+  "description": "Build for the vendored UI layer (UI SDK web components + Phosphor icons). content.js and tune.js are not bundled.",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check": "node --check content.js && node --check tune.js && node --check popup.js && node --check background.js && node --check dist/agimut-ui.js"
+  },
+  "devDependencies": {
+    "@phosphor-icons/core": "2.1.1",
+    "@ui-sdk/core": "0.1.0-beta.13",
+    "@ui-sdk/web": "0.1.0-beta.13",
+    "@webcomponents/custom-elements": "1.6.1",
+    "esbuild": "0.28.2"
+  }
+}

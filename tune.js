@@ -8,7 +8,11 @@
  *
  * Loads after content.js (see manifest.json) and talks to it only through
  * window.__pinpointCore, which content.js defines in the shared isolated
- * world. No framework code, no build step.
+ * world. Controls are UI SDK web components from dist/agimut-ui.js (loaded
+ * first): collapsible sections, segmented controls, scrubbing through
+ * number inputs, the opacity slider, comboboxes for the font and property
+ * search, and a color picker popover on every color field. This file is not
+ * bundled; the build only produces dist/agimut-ui.js.
  */
 (function () {
   'use strict';
@@ -60,47 +64,53 @@
     });
   }
 
-  // Phosphor icons only (icons.js), via the shared pi() helper.
-  var pi = core.pi;
+  // Phosphor icons only, from the shared icon module (src/icons.js, exposed
+  // by content.js as core.icon). 12px in field labels, 14px in controls.
+  function ic(name, size) { return safe(function () { return core.icon(name, size); }, ''); }
 
   var IC = {
-    close: pi('x', 14),
-    reset: pi('arrow-counter-clockwise', 14),
-    chevron: pi('caret-down', 12),
-    plus: pi('plus', 12),
-    minus: pi('minus', 12),
-    trash: pi('trash-simple', 14),
-    send: pi('paper-plane-tilt', 13),
-    link: pi('link-simple', 13),
-    unlink: pi('link-simple-break', 13),
-    undoArrow: pi('arrow-counter-clockwise', 14),
-    sides: pi('corners-out', 13),
-    padX: pi('arrows-out-line-horizontal', 12),
-    padY: pi('arrows-out-line-vertical', 12),
-    gap: pi('columns', 12),
-    cols: pi('columns', 12),
-    dist: pi('align-left', 12),
-    pin: pi('selection', 12),
-    opacity: pi('circle-half', 12),
-    radius: pi('selection', 12),
-    fontFamily: pi('text-aa', 12),
-    fontSize: pi('text-t', 12),
-    weight: pi('text-b', 12),
-    leading: pi('arrows-vertical', 12),
-    tracking: pi('arrows-horizontal', 12),
-    strokeW: pi('rows', 12),
-    shadow: pi('drop-half', 12),
-    vars: pi('stack-simple', 13),
-    flowBlock: pi('square', 15),
-    flowRow: pi('arrow-right', 15),
-    flowCol: pi('arrow-down', 15),
-    flowWrap: pi('arrow-u-down-left', 15),
-    flowGrid: pi('squares-four', 15),
-    alignLeft: pi('text-align-left', 14),
-    alignCenter: pi('text-align-center', 14),
-    alignRight: pi('text-align-right', 14),
-    alignJustify: pi('text-align-justify', 14),
+    close: ic('close', 14),
+    reset: ic('reset', 14),
+    chevron: ic('caret', 12),
+    plus: ic('plus', 12),
+    vars: ic('vars', 13),
+    eyedropper: ic('eyedropper', 14),
+    fontFamily: ic('fontFamily', 12),
+    minus: ic('minus', 12),
+    trash: ic('removeEl', 14),
+    link: ic('link', 13),
+    unlink: ic('unlink', 13),
+    sides: ic('sides', 13),
+    padX: ic('padX', 12),
+    padY: ic('padY', 12),
+    gap: ic('gap', 12),
+    cols: ic('cols', 12),
+    dist: ic('dist', 12),
+    pin: ic('position', 12),
+    opacity: ic('opacity', 12),
+    radius: ic('radius', 12),
+    fontSize: ic('fontSize', 12),
+    weight: ic('weight', 12),
+    leading: ic('leading', 12),
+    tracking: ic('tracking', 12),
+    strokeW: ic('strokeW', 12),
+    shadow: ic('shadow', 12),
+    flowBlock: ic('flowBlock', 14),
+    flowRow: ic('flowRow', 14),
+    flowCol: ic('flowCol', 14),
+    flowWrap: ic('flowWrap', 14),
+    flowGrid: ic('flowGrid', 14),
+    alignLeft: ic('alignLeft', 14),
+    alignCenter: ic('alignCenter', 14),
+    alignRight: ic('alignRight', 14),
+    alignJustify: ic('alignJustify', 14),
   };
+
+  function esc(t) {
+    return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) {
+      return c === '&' ? '&amp;' : c === '<' ? '&lt;' : c === '>' ? '&gt;' : '&quot;';
+    });
+  }
 
   function el(tag, cls, html) {
     var n = document.createElement(tag);
@@ -159,11 +169,6 @@
     if (c.a === 0) return 'transparent';
     if (c.a >= 1) return '#' + hex2(c.r) + hex2(c.g) + hex2(c.b);
     return 'rgba(' + c.r + ', ' + c.g + ', ' + c.b + ', ' + round(c.a, 2) + ')';
-  }
-
-  function colorHex(str) {
-    var c = parseColor(str);
-    return c ? '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) : '#000000';
   }
 
   /* ── probe (resolves tokens / typed values to px or rgb) ── */
@@ -1260,7 +1265,7 @@
   // element's name above and its live size below.
   ['nw', 'ne', 'sw', 'se'].forEach(function (c) { selBox.appendChild(el('span', 'pp-tune-handle pp-tune-handle-' + c)); });
   var selTag = el('div', 'pp-tune-tag');
-  var selTagIcon = el('span', 'pp-tune-tag-icon', pi('text-t', 11));
+  var selTagIcon = el('span', 'pp-tune-tag-icon', ic('text-t', 11));
   var selTagName = el('span', 'pp-tune-tag-name');
   selTag.appendChild(selTagIcon);
   selTag.appendChild(selTagName);
@@ -1567,19 +1572,20 @@
       var sv = currentValue(f);
       if (sv === 'start') sv = 'left';
       if (sv === 'end') sv = 'right';
-      f.buttons.forEach(function (b) { b.classList.toggle('pp-tune-seg-on', b.getAttribute('data-v') === sv); });
+      setSeg(f.seg, sv);
     } else if (document.activeElement !== f.input || invalid || !f.editing) {
       var d = displayValue(f);
+      if (f.cb) safe(function () { f.cb.query = d.mixed ? '' : d.text; });
       f.input.value = d.mixed ? '' : d.text;
-      f.input.placeholder = d.mixed ? 'Mixed' : '';
+      f.input.placeholder = d.mixed ? 'Mixed' : (f.placeholder || '');
       var numeric = !d.mixed && /^-?\d*\.?\d+$/.test(d.text || '');
       if (f.unitBtn) {
         f.unitBtn.textContent = f.unit || '\u00d7';
         f.unitBtn.classList.toggle('pp-hidden', !numeric && !d.mixed);
       }
       if (f.unitEl) f.unitEl.classList.toggle('pp-hidden', !numeric);
-      if (f.swatch) f.swatch.style.background = currentValue(f);
-      if (f.picker) f.picker.value = colorHex(currentValue(f));
+      if (f.cp) syncPicker(f);
+      if (f.slider && !f.sliding && numeric) safe(function () { f.slider.value = parseFloat(d.text); });
     }
     renderHints(f);
     if (f.refreshVars && f.row.parentNode) f.refreshVars();
@@ -1636,7 +1642,295 @@
   }
 
   /* ── field builders ────────────────────────────────────── */
+  // UI SDK parts carry the interaction: segmented controls, scrubbing (a
+  // number input around each numeric row), the opacity slider and the color
+  // picker. The text input stays a plain <input> so any CSS value (keywords,
+  // var(), calc()) can still be typed, with the unit button beside it.
   var scrub = null;
+
+  function ui(tag, cls, html) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (html != null) n.innerHTML = html;
+    return n;
+  }
+
+  function stopClick(n) { n.addEventListener('click', function (e) { e.stopPropagation(); }); }
+
+  // Live property writes fire no change event, so this never loops.
+  function setSeg(seg, value) {
+    if (!seg) return;
+    var has = seg.querySelector('ui-segmented-control-item[value="' + String(value).replace(/"/g, '') + '"]');
+    safe(function () { seg.value = has ? value : null; });
+  }
+
+  function segControl(label, options, value, onPick, stretch) {
+    var seg = ui('ui-segmented-control', 'pp-tune-seg' + (stretch ? ' pp-tune-seg-stretch' : ''));
+    seg.setAttribute('aria-label', label);
+    if (value) seg.setAttribute('default-value', value);
+    seg.innerHTML = '<ui-segmented-control-indicator class="pp-tune-seg-ind"></ui-segmented-control-indicator>' +
+      options.map(function (o) {
+        return '<ui-segmented-control-item class="pp-tune-seg-btn' + (o.cls ? ' ' + o.cls : '') + '" value="' + esc(o.v) + '" aria-label="' + esc(o.tip || o.v) +
+          '" data-tip="' + esc(o.tip || o.v) + '">' + o.icon + '</ui-segmented-control-item>';
+      }).join('');
+    seg.addEventListener('valuechange', function (e) {
+      var v = e.detail && e.detail.value;
+      if (v == null || (e.detail.reason === 'imperative')) return;
+      onPick(v);
+    });
+    stopClick(seg);
+    return seg;
+  }
+
+  function scrubStep(f) {
+    return f.step || UNIT_STEP[f.unit] || 1;
+  }
+
+  // Before a scrub starts, the number input takes the field's current number
+  // and step; UI SDK then owns the drag (pointer lock where available,
+  // Shift = large step, Alt = small step) and reports each step.
+  function armScrub(f) {
+    var ni = f.ni;
+    if (!ni || !S.sel) return;
+    var step = scrubStep(f);
+    ni.setAttribute('step', String(step));
+    ni.setAttribute('large-step', String(step * 10));
+    ni.setAttribute('small-step', String(round(step / 10, 4)));
+    safe(function () { ni.value = round(numericNow(f), 4); });
+  }
+
+  function endScrub(f) {
+    if (!scrub || (f && scrub.f !== f)) return;
+    scrub = null;
+    document.documentElement.classList.remove('pp-tune-scrubbing');
+    afterChange();
+  }
+
+  function numberRow(f, def, row, label) {
+    // The row itself is the UI SDK number input; the label is its scrub area.
+    var ni = row;
+    ni.classList.add('pp-tune-ni');
+    if (def.min !== undefined) ni.setAttribute('min', String(def.min));
+    if (def.max !== undefined) ni.setAttribute('max', String(def.max));
+    f.ni = ni;
+    label.setAttribute('pixels-per-step', '2');
+    label.classList.add('pp-tune-scrub');
+    label.addEventListener('pointerdown', function (e) {
+      if (e.button !== 0) return;
+      if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
+      armScrub(f);
+      scrub = { f: f };
+      document.documentElement.classList.add('pp-tune-scrubbing');
+      beginEdit('scrub:' + f.key + ':' + Date.now());
+    }, true);
+    ni.addEventListener('valuechange', function (e) {
+      var d = e.detail || {};
+      if (d.reason !== 'scrub' || d.value == null || !S.sel) return;
+      if (!scrub) { scrub = { f: f }; beginEdit('scrub:' + f.key + ':' + Date.now()); }
+      writeField(f, valueFromNumber(f, d.value));
+      updateFields();
+      updateGeometry();
+    });
+    ni.addEventListener('valuecommit', function () { endScrub(f); });
+    var release = function () { setTimeout(function () { endScrub(f); }, 0); };
+    label.addEventListener('pointerup', release);
+    label.addEventListener('pointercancel', release);
+    label.addEventListener('lostpointercapture', release);
+  }
+
+  // Opacity: a UI SDK slider beside the number. Drags preview live and are
+  // one undo step; keys step by 1 (Shift 10).
+  function sliderFor(f, def) {
+    var sl = ui('ui-slider', 'pp-tune-slider');
+    sl.setAttribute('min', String(def.min || 0));
+    sl.setAttribute('max', String(def.max || 100));
+    sl.setAttribute('step', String(def.step || 1));
+    sl.setAttribute('large-step', '10');
+    sl.innerHTML = '<ui-slider-control class="pp-tune-slider-ctl"><ui-slider-track class="pp-tune-slider-track">' +
+      '<ui-slider-indicator class="pp-tune-slider-ind"></ui-slider-indicator>' +
+      '<ui-slider-thumb class="pp-tune-slider-thumb" aria-label="' + esc(def.title || f.key) + '"></ui-slider-thumb>' +
+      '</ui-slider-track></ui-slider-control>';
+    sl.addEventListener('valuechange', function (e) {
+      var d = e.detail || {};
+      if (d.reason === 'imperative' || d.value == null || !S.sel) return;
+      f.sliding = true;
+      beginEdit('slider:' + f.key);
+      writeField(f, valueFromNumber(f, Array.isArray(d.value) ? d.value[0] : d.value));
+      updateFields();
+      updateGeometry();
+    });
+    sl.addEventListener('valuecommit', function () { f.sliding = false; afterChange(); });
+    stopClick(sl);
+    f.slider = sl;
+    return sl;
+  }
+
+  /* ── color picker ──────────────────────────────────────── */
+  // UI SDK ColorPicker in a popover on each color field's swatch: area,
+  // hue + alpha sliders, HEX / RGB / HSL / OKLCH (format switch), channel
+  // inputs, eyedropper, and the page's color variables as presets. Every
+  // change previews through writeField; one popover session = one undo step
+  // per gesture (drag, key run, typed color).
+  var CP_FORMATS = [
+    { v: 'hex', label: 'HEX', space: 'hsv', format: 'hex', channels: [] },
+    { v: 'rgb', label: 'RGB', space: 'srgb', format: 'srgb', channels: [['red', 'R'], ['green', 'G'], ['blue', 'B']] },
+    { v: 'hsl', label: 'HSL', space: 'hsl', format: 'hsl', channels: [['hue', 'H'], ['saturation', 'S'], ['lightness', 'L']] },
+    { v: 'oklch', label: 'OKLCH', space: 'oklch', format: 'oklch', channels: [['lightness', 'L'], ['chroma', 'C'], ['hue', 'H']] },
+  ];
+  S.cpFormat = 'hex';
+
+  function cpFormat(v) {
+    for (var i = 0; i < CP_FORMATS.length; i++) if (CP_FORMATS[i].v === v) return CP_FORMATS[i];
+    return CP_FORMATS[0];
+  }
+
+  // The color the picker shows: the field's value when it is a plain color,
+  // else (var(), currentColor, keywords) what the element renders.
+  function pickerColor(f) {
+    var v = currentValue(f);
+    if (v && !/var\(|currentcolor|inherit|initial|unset|revert/i.test(v) && supports('color', v)) return v;
+    return (S.sel && readComputed(S.sel, f.props[0])) || probeColor(v) || '#000000';
+  }
+
+  function syncPicker(f) {
+    if (!f.cp || f.cpOpen) return;
+    var c = pickerColor(f);
+    safe(function () { if (f.cp.value !== c) f.cp.value = c; });
+  }
+
+  function channelInputs(fmt) {
+    return fmt.channels.map(function (c) {
+      return '<label class="pp-cp-ch"><span class="pp-cp-ch-l">' + c[1] + '</span>' +
+        '<ui-color-picker-channel-input channel="' + c[0] + '"><input class="pp-cp-ch-in" aria-label="' + c[0] + '"></ui-color-picker-channel-input></label>';
+    }).join('');
+  }
+
+  function applyFormat(f, v) {
+    var fmt = cpFormat(v);
+    S.cpFormat = fmt.v;
+    f.cp.setAttribute('space', fmt.space);
+    f.cp.setAttribute('format', fmt.format);
+    var area = f.cp.querySelector('ui-color-picker-area');
+    if (area) area.classList.toggle('pp-cp-area-canvas', fmt.space === 'oklch');
+    var chans = f.cp.querySelector('.pp-cp-chans');
+    if (chans) chans.innerHTML = channelInputs(fmt);
+    var text = f.cp.querySelector('.pp-cp-text');
+    if (text) text.setAttribute('aria-label', fmt.label);
+    // Re-express the current color in the new format (display only: an
+    // imperative change is not written to the element).
+    safe(function () { f.cp.api.setValue(f.cp.value, { reason: 'imperative' }); });
+  }
+
+  function colorVarSwatches() {
+    var list = scanTokens().color;
+    if (!list.length) return '';
+    return '<div class="pp-cp-vars"><div class="pp-cp-vars-title">Page colors</div>' +
+      '<ui-color-picker-swatches class="pp-cp-swatches" aria-label="Page color variables">' +
+      list.map(function (t) {
+        var use = t.use || 'var(' + t.name + ')';
+        return '<ui-color-picker-swatch-item value="' + esc(t.v) + '" data-use="' + esc(use) + '">' +
+          '<button type="button" class="pp-cp-swatch" aria-label="' + esc(t.name) + '" data-tip="' + esc(t.name + '  ' + t.v) + '"></button>' +
+          '</ui-color-picker-swatch-item>';
+      }).join('') + '</ui-color-picker-swatches></div>';
+  }
+
+  function colorField(f, def, row, insertBefore) {
+    var fmt = cpFormat(S.cpFormat);
+    var cp = ui('ui-color-picker', 'pp-tune-cp');
+    cp.setAttribute('aria-label', def.title || f.key);
+    cp.setAttribute('space', fmt.space);
+    cp.setAttribute('format', fmt.format);
+    cp.setAttribute('default-value', '#000000');
+    cp.innerHTML =
+      '<ui-popover class="pp-cp-pop">' +
+        '<ui-popover-trigger><button type="button" class="pp-tune-swatch" aria-label="Edit ' + esc(def.title || f.key) + '" data-tip="Color picker">' +
+          '<ui-color-picker-swatch class="pp-tune-swatch-fill"></ui-color-picker-swatch></button></ui-popover-trigger>' +
+        '<ui-popover-content class="pp-cp-panel" side="right" align="start" side-offset="12" collision-padding="12" initial-focus="none" aria-label="' + esc(def.title || f.key) + '">' +
+          '<ui-color-picker-area class="pp-cp-area' + (fmt.space === 'oklch' ? ' pp-cp-area-canvas' : '') + '">' +
+            '<ui-color-picker-area-canvas class="pp-cp-canvas"></ui-color-picker-area-canvas>' +
+            '<ui-color-picker-area-thumb class="pp-cp-thumb"></ui-color-picker-area-thumb></ui-color-picker-area>' +
+          '<div class="pp-cp-row">' +
+            '<ui-color-picker-eye-dropper><button type="button" class="pp-cp-btn" aria-label="Pick from screen" data-tip="Pick from screen">' + IC.eyedropper + '</button></ui-color-picker-eye-dropper>' +
+            '<div class="pp-cp-sliders">' +
+              '<ui-color-picker-slider class="pp-cp-slider" channel="hue"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
+              '<ui-color-picker-slider class="pp-cp-slider pp-cp-alpha" channel="alpha"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
+            '</div>' +
+          '</div>' +
+          '<div class="pp-cp-fmt"></div>' +
+          '<div class="pp-cp-inputs">' +
+            '<ui-color-picker-input><input class="pp-cp-text" spellcheck="false" autocomplete="off" aria-label="' + fmt.label + '"></ui-color-picker-input>' +
+            '<label class="pp-cp-ch pp-cp-ch-a"><span class="pp-cp-ch-l">A</span><ui-color-picker-channel-input channel="alpha"><input class="pp-cp-ch-in" aria-label="alpha"></ui-color-picker-channel-input></label>' +
+          '</div>' +
+          '<div class="pp-cp-chans">' + channelInputs(fmt) + '</div>' +
+          colorVarSwatches() +
+        '</ui-popover-content>' +
+      '</ui-popover>';
+    f.cp = cp;
+    f.cpPop = cp.querySelector('ui-popover');
+    var content = cp.querySelector('ui-popover-content');
+    var fmtSeg = segControl('Color format', CP_FORMATS.map(function (o) {
+      return { v: o.v, tip: o.label, icon: '<span class="pp-cp-fmt-l">' + o.label + '</span>' };
+    }), fmt.v, function (v) { applyFormat(f, v); }, true);
+    fmtSeg.classList.add('pp-cp-fmtseg');
+    cp.querySelector('.pp-cp-fmt').appendChild(fmtSeg);
+
+    // Beside the sidebar, on its page side, lined up with this field.
+    var trigger = cp.querySelector('.pp-tune-swatch');
+    function placePanel() {
+      var sr = SIDE.el.getBoundingClientRect();
+      var tr = trigger.getBoundingClientRect();
+      var right = sr.left + sr.width / 2 < window.innerWidth / 2;
+      content.setAttribute('side', right ? 'right' : 'left');
+      content.setAttribute('side-offset', String(Math.round(right ? sr.right - tr.right + 10 : tr.left - sr.left + 10)));
+    }
+    // Placement is read when the popup opens, so set it before the press.
+    trigger.addEventListener('pointerdown', placePanel, true);
+    trigger.addEventListener('keydown', placePanel, true);
+    f.cpPop.addEventListener('openchange', function (e) {
+      var open = !!(e.detail && e.detail.value);
+      if (open) {
+        f.cpOpen = false;
+        placePanel();
+        syncPicker(f);
+        setSeg(fmtSeg, S.cpFormat);
+        if (cpFormat(S.cpFormat).space !== cp.getAttribute('space')) applyFormat(f, S.cpFormat);
+        core.hideOverlay();
+      }
+      f.cpOpen = open;
+      row.classList.toggle('pp-tune-cp-on', open);
+    });
+
+    var lastVar = 0;
+    function pickVar(item) {
+      var use = item && item.getAttribute('data-use');
+      if (!use || Date.now() - lastVar < 120) return;
+      lastVar = Date.now();
+      beginEdit();
+      writeField(f, use);
+      afterChange();
+    }
+    cp.addEventListener('valuechange', function (e) {
+      var d = e.detail || {};
+      if (!S.sel || !d.value) return;
+      if (d.reason === 'item-press') {
+        var t = d.event && d.event.target;
+        pickVar(t && t.closest ? t.closest('ui-color-picker-swatch-item') : null);
+        return;
+      }
+      if (d.reason === 'imperative') return;
+      beginEdit('color:' + f.key);
+      writeField(f, d.value);
+      updateFields();
+      updateGeometry();
+    });
+    cp.addEventListener('valuecommit', function () { afterChange(); });
+    content.addEventListener('click', function (e) {
+      var item = e.target.closest && e.target.closest('ui-color-picker-swatch-item');
+      if (item) pickVar(item);
+    });
+    stopClick(cp);
+    row.insertBefore(cp, insertBefore);
+  }
 
   function makeField(def) {
     var f = {
@@ -1651,9 +1945,10 @@
       box: def.box || null,
       scale: def.scale || 1,
     };
-    var row = el('div', 'pp-tune-field pp-input-shell' + (def.full ? ' pp-tune-full' : ''));
+    var numeric = f.kind === 'len' || f.kind === 'num' || f.kind === 'cols';
+    var row = ui(numeric ? 'ui-number-input' : 'div', 'pp-tune-field pp-input-shell' + (def.full ? ' pp-tune-full' : ''));
     f.row = row;
-    var label = el('span', 'pp-tune-label');
+    var label = ui(numeric ? 'ui-number-input-scrub-area' : 'span', 'pp-tune-label');
     if (/</.test(def.label || '')) { label.innerHTML = def.label; label.classList.add('pp-tune-label-icon'); }
     else label.textContent = def.label || '';
     if (!def.label) label.classList.add('pp-hidden');
@@ -1663,6 +1958,7 @@
     if (f.kind === 'select') {
       var sel = document.createElement('select');
       sel.className = 'pp-tune-select';
+      sel.setAttribute('aria-label', def.title || f.key);
       def.options.forEach(function (v) {
         var o = document.createElement('option');
         o.value = v;
@@ -1677,40 +1973,14 @@
       f.input = sel;
       row.appendChild(sel);
     } else if (f.kind === 'seg') {
-      var seg = el('div', 'pp-tune-seg' + (def.stretch ? ' pp-tune-seg-stretch' : ''));
       row.classList.add('pp-tune-segrow');
-      f.buttons = def.options.map(function (o) {
-        var b = el('button', 'pp-tune-seg-btn', o.icon);
-        b.type = 'button';
-        b.setAttribute('data-v', o.v);
-        b.setAttribute('aria-label', o.v);
-        b.addEventListener('click', function (e) {
-          e.stopPropagation();
-          beginEdit();
-          writeField(f, o.v);
-          afterChange();
-        });
-        seg.appendChild(b);
-        return b;
-      });
-      row.appendChild(seg);
+      f.seg = segControl(def.title || f.key, def.options, '', function (v) {
+        beginEdit();
+        writeField(f, v);
+        afterChange();
+      }, def.stretch);
+      row.appendChild(f.seg);
     } else {
-      if (f.kind === 'color') {
-        var sw = el('label', 'pp-tune-swatch');
-        var picker = document.createElement('input');
-        picker.type = 'color';
-        picker.className = 'pp-tune-picker';
-        picker.tabIndex = -1;
-        picker.addEventListener('input', function () {
-          beginEdit('color:' + f.key);
-          writeField(f, picker.value);
-          afterChange();
-        });
-        sw.appendChild(picker);
-        row.insertBefore(sw, label.nextSibling);
-        f.swatch = sw;
-        f.picker = picker;
-      }
       var input = document.createElement('input');
       input.type = 'text';
       input.className = 'pp-tune-input';
@@ -1718,6 +1988,23 @@
       input.autocomplete = 'off';
       input.setAttribute('aria-label', def.title || def.label);
       if (def.list) input.setAttribute('list', def.list);
+      f.input = input;
+      if (f.kind === 'font') {
+        // Google Fonts search: a UI SDK combobox around the field's input.
+        var cb = ui('ui-combobox', 'pp-tune-cb');
+        cb.setAttribute('filter', 'false');
+        cb.setAttribute('auto-highlight', '');
+        var cbIn = ui('ui-combobox-input');
+        cbIn.appendChild(input);
+        cb.appendChild(cbIn);
+        cb.appendChild(ui('ui-combobox-content', 'pp-tune-results pp-tune-fontlist',
+          '<ui-combobox-empty class="pp-tune-result-none">No matching font</ui-combobox-empty><ui-combobox-list></ui-combobox-list>'));
+        cb.lastChild.setAttribute('hidden', '');
+        f.cb = cb;
+        row.appendChild(cb);
+      } else {
+        row.appendChild(input);
+      }
       input.addEventListener('focus', function () { f.editing = true; input.select(); });
       input.addEventListener('input', function () { f.editing = true; });
       input.addEventListener('blur', function () {
@@ -1725,24 +2012,29 @@
       });
       input.addEventListener('keydown', function (e) {
         if (e.key === 'Enter') {
+          // An open combobox with a highlighted option chooses it instead.
+          if (f.cb && f.cb.querySelector('ui-combobox-item[data-highlighted]')) return;
           e.preventDefault();
           f.editing = false;
           commitText(f, input.value);
           input.select();
-        } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && (f.kind === 'len' || f.kind === 'num' || f.kind === 'cols')) {
+        } else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && numeric) {
           e.preventDefault();
           f.editing = false;
           nudge(f, e.key === 'ArrowUp' ? 1 : -1, e);
           input.select();
         }
       });
-      f.input = input;
-      row.appendChild(input);
-      if (f.kind === 'color') colorVarsButton(f, row);
+      if (f.kind === 'color') {
+        colorField(f, def, row, input);
+        colorVarsButton(f, row);
+      }
+      if (def.slider) row.insertBefore(sliderFor(f, def), input);
       if (f.kind === 'len' && f.units.length > 1) {
         var ub = el('button', 'pp-tune-unit');
         ub.type = 'button';
         ub.setAttribute('aria-label', 'Change unit');
+        ub.setAttribute('data-tip', 'Change unit');
         ub.addEventListener('click', function (e) {
           e.stopPropagation();
           var node = S.sel;
@@ -1767,39 +2059,7 @@
         f.unitEl = us;
         row.appendChild(us);
       }
-      // Scrub: drag the label left / right.
-      if (f.kind === 'len' || f.kind === 'num' || f.kind === 'cols') {
-        label.classList.add('pp-tune-scrub');
-        label.addEventListener('pointerdown', function (e) {
-          if (e.button !== 0) return;
-          e.preventDefault();
-          if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
-          scrub = { f: f, x: e.clientX, start: numericNow(f), id: e.pointerId, moved: false };
-          safe(function () { label.setPointerCapture(e.pointerId); });
-          document.documentElement.classList.add('pp-tune-scrubbing');
-          beginEdit('scrub:' + f.key + ':' + Date.now());
-        });
-        label.addEventListener('pointermove', function (e) {
-          if (!scrub || scrub.f !== f) return;
-          var step = f.step || UNIT_STEP[f.unit] || 1;
-          if (e.shiftKey) step *= 10;
-          if (e.altKey) step /= 10;
-          var steps = Math.round((e.clientX - scrub.x) / 2);
-          if (!steps && !scrub.moved) return;
-          scrub.moved = true;
-          writeField(f, valueFromNumber(f, scrub.start + steps * step));
-          updateFields();
-          updateGeometry();
-        });
-        var endScrub = function () {
-          if (!scrub || scrub.f !== f) return;
-          scrub = null;
-          document.documentElement.classList.remove('pp-tune-scrubbing');
-          afterChange();
-        };
-        label.addEventListener('pointerup', endScrub);
-        label.addEventListener('pointercancel', endScrub);
-      }
+      if (numeric) numberRow(f, def, row, label);
     }
 
     var dot = el('button', 'pp-tune-dot pp-hidden');
@@ -1904,30 +2164,21 @@
     grid.appendChild(cell);
     var f = S.fields[S.fields.length - 1];
     var input = f.input;
-    var results = el('div', 'pp-tune-results pp-tune-fontlist pp-hidden');
-    results.setAttribute('role', 'listbox');
-    cell.appendChild(results);
-    input.setAttribute('role', 'combobox');
-    input.setAttribute('aria-expanded', 'false');
-    input.placeholder = 'Search Google Fonts';
+    var cb = f.cb;
+    var list = cb.querySelector('ui-combobox-list');
+    var empty = cb.querySelector('ui-combobox-empty');
+    f.placeholder = 'Search Google Fonts';
+    input.placeholder = f.placeholder;
 
-    var shown = [];
-    var active = -1;
     var limit = 60;
     var query = '';
 
-    function close() {
-      results.classList.add('pp-hidden');
-      input.setAttribute('aria-expanded', 'false');
-      active = -1;
-    }
-
     function matches() {
       var q = query.trim().toLowerCase();
-      var list = GF.list || [];
-      if (!q) return list;
+      var all = GF.list || [];
+      if (!q) return all;
       var starts = [], has = [];
-      list.forEach(function (e) {
+      all.forEach(function (e) {
         var n = e[0].toLowerCase();
         if (n.indexOf(q) === 0) starts.push(e); else if (n.indexOf(q) !== -1) has.push(e);
       });
@@ -1935,102 +2186,49 @@
     }
 
     function pick(entry) {
+      if (!entry) return;
       beginEdit();
       writeField(f, fontValue(entry));
       afterChange();
-      input.value = entry[0];
+      f.editing = false;
       ensureFont(entry[0]);
-      close();
     }
 
+    // UI SDK renders, highlights and announces the options; this keeps the
+    // family filtering (prefix first) and pages in 60 at a time.
     function paint() {
-      results.innerHTML = '';
-      if (!GF.list) {
-        var wait = el('div', 'pp-tune-result-none');
-        wait.textContent = GF.loading ? 'Loading fonts\u2026' : 'Google Fonts unavailable';
-        results.appendChild(wait);
-        results.classList.remove('pp-hidden');
-        return;
-      }
-      var all = matches();
-      shown = all.slice(0, limit);
-      if (!shown.length) {
-        var none = el('div', 'pp-tune-result-none');
-        none.textContent = 'No matching font';
-        results.appendChild(none);
-      }
-      shown.forEach(function (e, i) {
-        var b = el('button', 'pp-tune-result' + (i === active ? ' pp-tune-result-on' : ''));
-        b.type = 'button';
-        b.setAttribute('role', 'option');
-        var n = el('span', 'pp-tune-result-name');
-        n.textContent = e[0];
-        var h = el('span', 'pp-tune-result-hint');
-        h.textContent = e[1];
-        b.appendChild(n);
-        b.appendChild(h);
-        b.addEventListener('pointerdown', function (ev) { ev.preventDefault(); });
-        b.addEventListener('click', function (ev) { ev.stopPropagation(); pick(e); });
-        results.appendChild(b);
-      });
-      if (all.length > shown.length) {
-        var more = el('div', 'pp-tune-result-none');
-        more.textContent = (all.length - shown.length) + ' more \u2014 keep typing or scroll';
-        results.appendChild(more);
-      }
-      results.classList.remove('pp-hidden');
-      input.setAttribute('aria-expanded', 'true');
-      var on = results.querySelector('.pp-tune-result-on');
-      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+      empty.textContent = GF.list ? (GF.list.length ? 'No matching font' : 'Google Fonts unavailable') : 'Loading fonts\u2026';
+      var all = GF.list ? matches() : [];
+      list.innerHTML = all.slice(0, limit).map(function (e) {
+        return '<ui-combobox-item class="pp-tune-result" value="' + esc(e[0]) + '" label="' + esc(e[0]) + '">' +
+          '<span class="pp-tune-result-name">' + esc(e[0]) + '</span><span class="pp-tune-result-hint">' + esc(e[1]) + '</span></ui-combobox-item>';
+      }).join('');
     }
 
-    function open() {
-      query = '';
+    cb.addEventListener('querychange', function (e) {
+      var d = e.detail || {};
+      if (d.reason !== 'input-change') return;
+      query = d.value || '';
       limit = 60;
       paint();
-      if (!GF.list) loadFontList(function () { if (!results.classList.contains('pp-hidden')) paint(); });
-    }
-
-    results.addEventListener('scroll', function () {
-      if (results.scrollTop + results.clientHeight > results.scrollHeight - 40 && GF.list && limit < matches().length) {
-        limit += 60;
-        var keep = results.scrollTop;
-        paint();
-        results.scrollTop = keep;
-      }
     });
-
-    input.addEventListener('focus', open);
-    input.addEventListener('input', function () {
-      query = input.value;
-      limit = 60;
-      active = -1;
+    cb.addEventListener('openchange', function (e) {
+      if (!(e.detail && e.detail.value)) return;
+      if ((e.detail.reason || '') !== 'input-change') { query = ''; limit = 60; }
       paint();
+      if (!GF.list) loadFontList(function () { paint(); });
     });
-    input.addEventListener('blur', function () { setTimeout(close, 0); });
-    input.addEventListener('keydown', function (e) {
-      var isOpen = !results.classList.contains('pp-hidden');
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        if (!isOpen) { open(); return; }
-        if (!shown.length) return;
-        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
-        paint();
-      } else if (e.key === 'Enter' && isOpen && (active >= 0 || GF.byName[input.value.trim()])) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        f.editing = false;
-        pick(active >= 0 ? shown[active] : GF.byName[input.value.trim()]);
-      } else if (e.key === 'Escape' && isOpen) {
-        e.preventDefault();
-        e.stopImmediatePropagation();
-        f.editing = false;
-        refreshField(f);
-        close();
-        input.blur();
-      }
-    }, true);
+    cb.addEventListener('loadmore', function () {
+      if (GF.list && limit < matches().length) { limit += 60; paint(); }
+    });
+    cb.addEventListener('valuechange', function (e) {
+      var v = e.detail && e.detail.value;
+      if (v && e.detail.reason !== 'imperative') pick(GF.byName[v]);
+    });
+    // Focus opens the full list, as before.
+    input.addEventListener('focus', function () {
+      setTimeout(function () { if (document.activeElement === input && cb.api && !cb.api.isOpen()) safe(function () { cb.api.open(); }); }, 0);
+    });
     loadFontList();
   }
 
@@ -2173,26 +2371,29 @@
     updateGeometry();
   }
 
-  // Section: hairline-divided, collapsible, title left, actions + chevron right.
+  // Section: hairline-divided, a UI SDK collapsible (button with
+  // aria-expanded, Enter / Space), title left, actions + chevron right.
+  // Open / closed is remembered per section id for the session.
   function section(id, title, actions) {
-    var sec = el('div', 'pp-tune-sec' + (S.collapsed[id] ? ' pp-tune-sec-closed' : ''));
+    var sec = ui('ui-collapsible', 'pp-tune-sec');
+    if (!S.collapsed[id]) sec.setAttribute('default-open', '');
     var head = el('div', 'pp-tune-sec-head');
+    var trig = ui('ui-collapsible-trigger');
     var hb = el('button', 'pp-tune-sec-toggle');
     hb.type = 'button';
     hb.innerHTML = '<span class="pp-tune-sec-title"></span><span class="pp-tune-sec-dot"></span><span class="pp-tune-sec-chev">' + IC.chevron + '</span>';
     hb.firstChild.textContent = title;
-    hb.setAttribute('aria-expanded', S.collapsed[id] ? 'false' : 'true');
+    trig.appendChild(hb);
     var act = el('div', 'pp-tune-sec-actions');
     (actions || []).forEach(function (a) { act.appendChild(a); });
-    hb.addEventListener('click', function (e) {
-      e.stopPropagation();
-      S.collapsed[id] = !S.collapsed[id];
-      sec.classList.toggle('pp-tune-sec-closed', S.collapsed[id]);
-      hb.setAttribute('aria-expanded', S.collapsed[id] ? 'false' : 'true');
+    sec.addEventListener('openchange', function (e) {
+      S.collapsed[id] = !(e.detail && e.detail.value);
     });
-    head.appendChild(hb);
+    hb.addEventListener('click', function (e) { e.stopPropagation(); });
+    head.appendChild(trig);
     head.appendChild(act);
-    var grid = el('div', 'pp-tune-grid');
+    var grid = ui('ui-collapsible-panel', 'pp-tune-grid');
+    if (S.collapsed[id]) grid.setAttribute('hidden', '');
     sec.appendChild(head);
     sec.appendChild(grid);
     body.appendChild(sec);
@@ -2239,7 +2440,7 @@
       S.linked[group] = val(group + '-left') === val(group + '-right') && val(group + '-top') === val(group + '-bottom');
     }
     var linked = S.linked[group];
-    caption(grid, label, [iconBtn(linked ? IC.sides : IC.link, linked ? 'Edit each side' : 'Edit horizontal / vertical', !linked, function () {
+    caption(grid, label, [iconBtn(linked ? IC.link : IC.unlink, linked ? 'Edit each side' : 'Link horizontal / vertical', !linked, function () {
       S.linked[group] = !S.linked[group];
       renderPanel();
     })]);
@@ -2276,28 +2477,23 @@
   function flowControl(grid) {
     var wrap = el('div', 'pp-tune-cell pp-tune-full');
     var row = el('div', 'pp-tune-field pp-tune-segrow pp-tune-flowrow pp-input-shell');
-    var seg = el('div', 'pp-tune-seg pp-tune-seg-stretch');
-    var now = flowOf();
     var inline = /^inline/.test(cur('display'));
-    [['block', IC.flowBlock, 'Block (no auto layout)', 'Block'], ['row', IC.flowRow, 'Horizontal layout', 'Row'], ['column', IC.flowCol, 'Vertical layout', 'Column'], ['wrap', IC.flowWrap, 'Wrap', 'Wrap'], ['grid', IC.flowGrid, 'Grid', 'Grid']].forEach(function (o) {
-      var b = el('button', 'pp-tune-seg-btn pp-tune-flow-btn' + (o[0] === now ? ' pp-tune-seg-on' : ''), o[1] + '<span class="pp-tune-flow-label">' + o[3] + '</span>');
-      b.type = 'button';
-      b.setAttribute('data-tip', o[2]);
-      b.setAttribute('aria-label', o[2]);
-      b.addEventListener('click', function (e) {
-        e.stopPropagation();
-        var flex = inline ? 'inline-flex' : 'flex';
-        var m = {
-          block: { display: inline ? 'inline-block' : 'block' },
-          row: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'nowrap' },
-          column: { display: flex, 'flex-direction': 'column', 'flex-wrap': 'nowrap' },
-          wrap: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'wrap' },
-          grid: { display: inline ? 'inline-grid' : 'grid' },
-        }[o[0]];
-        writeMany(m);
-      });
-      seg.appendChild(b);
-    });
+    // Icon over a short label, so the direction is obvious.
+    var opts = [['block', IC.flowBlock, 'Block (no auto layout)', 'Block'], ['row', IC.flowRow, 'Horizontal layout', 'Row'], ['column', IC.flowCol, 'Vertical layout', 'Column'], ['wrap', IC.flowWrap, 'Wrap', 'Wrap'], ['grid', IC.flowGrid, 'Grid', 'Grid']];
+    var seg = segControl('Layout flow', opts.map(function (o) {
+      return { v: o[0], icon: o[1] + '<span class="pp-tune-flow-label">' + o[3] + '</span>', tip: o[2], cls: 'pp-tune-flow-btn' };
+    }), flowOf(), function (v) {
+      var flex = inline ? 'inline-flex' : 'flex';
+      var m = {
+        block: { display: inline ? 'inline-block' : 'block' },
+        row: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'nowrap' },
+        column: { display: flex, 'flex-direction': 'column', 'flex-wrap': 'nowrap' },
+        wrap: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'wrap' },
+        grid: { display: inline ? 'inline-grid' : 'grid' },
+      }[v];
+      // writeMany re-renders the panel: leave UI SDK's event first.
+      if (m) setTimeout(function () { writeMany(m); }, 0);
+    }, true);
     row.appendChild(seg);
     wrap.appendChild(row);
     grid.appendChild(wrap);
@@ -2549,98 +2745,71 @@
     return list.slice(0, 60);
   }
 
+  // A UI SDK combobox: the list, highlight, aria-activedescendant and
+  // keyboard (arrows, Enter, Escape) are UI SDK's; matching stays ours.
   function propSearch(grid, group, taken) {
     var wrap = el('div', 'pp-tune-find pp-tune-full');
+    var cb = ui('ui-combobox', 'pp-tune-cb');
+    cb.setAttribute('filter', 'false');
+    cb.setAttribute('auto-highlight', '');
     var box = el('div', 'pp-tune-field pp-input-shell pp-tune-findbox');
     var ico = el('span', 'pp-tune-label pp-tune-label-icon', IC.plus);
+    var cbIn = ui('ui-combobox-input');
     var input = document.createElement('input');
     input.type = 'text';
     input.className = 'pp-tune-input';
     input.placeholder = group === 'type' ? 'Add text property\u2026  text-wrap, trim\u2026' : 'Add CSS property\u2026';
     input.spellcheck = false;
     input.autocomplete = 'off';
-    input.setAttribute('role', 'combobox');
     input.setAttribute('aria-label', 'Search CSS properties');
-    input.setAttribute('aria-expanded', 'false');
-    var results = el('div', 'pp-tune-results pp-hidden');
-    results.setAttribute('role', 'listbox');
+    cbIn.appendChild(input);
     box.appendChild(ico);
-    box.appendChild(input);
-    wrap.appendChild(box);
-    wrap.appendChild(results);
+    box.appendChild(cbIn);
+    cb.appendChild(box);
+    var results = ui('ui-combobox-content', 'pp-tune-results',
+      '<ui-combobox-empty class="pp-tune-result-none">No matching property</ui-combobox-empty><ui-combobox-list></ui-combobox-list>');
+    results.setAttribute('hidden', '');
+    cb.appendChild(results);
+    wrap.appendChild(cb);
     grid.appendChild(wrap);
-
-    var active = -1;
-    var shown = [];
-
-    function close() {
-      results.classList.add('pp-hidden');
-      input.setAttribute('aria-expanded', 'false');
-      active = -1;
-    }
+    var list = results.querySelector('ui-combobox-list');
 
     function pick(prop) {
       var l = extraList(S.sel);
       if (l.indexOf(prop) === -1) l.push(prop);
       S.focusProp = prop;
-      input.value = '';
-      renderPanel();
+      // renderPanel replaces this combobox: leave UI SDK's event first.
+      setTimeout(renderPanel, 0);
     }
 
-    function paint() {
-      results.innerHTML = '';
-      var q = input.value;
-      shown = searchMatches(q, group, taken);
+    function paint(q) {
+      var shown = searchMatches(q, group, taken);
       var typed = q.trim().toLowerCase();
       var custom = /^-?[a-z][a-z-]*$/.test(typed) && !taken[typed] && !catalogEntry(typed) && supports(typed, 'inherit');
       if (custom) shown = shown.concat([{ p: typed, g: '', kind: 'text', sug: [], custom: true }]);
-      if (!shown.length) {
-        var none = el('div', 'pp-tune-result-none');
-        none.textContent = 'No matching property';
-        results.appendChild(none);
-      }
-      shown.forEach(function (d, i) {
-        var b = el('button', 'pp-tune-result' + (i === active ? ' pp-tune-result-on' : ''));
-        b.type = 'button';
-        b.setAttribute('role', 'option');
-        var n = el('span', 'pp-tune-result-name');
-        n.textContent = d.p;
-        var h = el('span', 'pp-tune-result-hint');
-        h.textContent = d.custom ? 'custom' : (d.kind === 'select' ? d.opts.slice(0, 3).join(' \u00b7 ') : (d.kind === 'text' && d.sug.length ? d.sug[0] : d.kind === 'text' ? '' : d.kind));
-        b.appendChild(n);
-        b.appendChild(h);
-        b.addEventListener('pointerdown', function (e) { e.preventDefault(); });
-        b.addEventListener('click', function (e) { e.stopPropagation(); pick(d.p); });
-        results.appendChild(b);
-      });
-      results.classList.remove('pp-hidden');
-      input.setAttribute('aria-expanded', 'true');
-      var on = results.querySelector('.pp-tune-result-on');
-      if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest' });
+      list.innerHTML = shown.map(function (d) {
+        var hint = d.custom ? 'custom' : (d.kind === 'select' ? d.opts.slice(0, 3).join(' \u00b7 ') : (d.kind === 'text' && d.sug.length ? d.sug[0] : d.kind === 'text' ? '' : d.kind));
+        return '<ui-combobox-item class="pp-tune-result" value="' + esc(d.p) + '" label="' + esc(d.p) + '">' +
+          '<span class="pp-tune-result-name">' + esc(d.p) + '</span><span class="pp-tune-result-hint">' + esc(hint) + '</span></ui-combobox-item>';
+      }).join('');
     }
 
-    input.addEventListener('focus', paint);
-    input.addEventListener('input', function () { active = -1; paint(); });
-    input.addEventListener('blur', close);
-    input.addEventListener('keydown', function (e) {
-      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
-        e.preventDefault();
-        if (results.classList.contains('pp-hidden')) { paint(); return; }
-        if (!shown.length) return;
-        active = (active + (e.key === 'ArrowDown' ? 1 : -1) + shown.length) % shown.length;
-        paint();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        var d = shown[active >= 0 ? active : 0];
-        if (d && !results.classList.contains('pp-hidden')) pick(d.p);
-      } else if (e.key === 'Escape' && (input.value || !results.classList.contains('pp-hidden'))) {
-        e.preventDefault();
-        e.stopPropagation();
-        input.value = '';
-        close();
-        input.blur();
-      }
+    cb.addEventListener('querychange', function (e) {
+      var d = e.detail || {};
+      if (d.reason === 'input-change') paint(d.value || '');
     });
+    cb.addEventListener('openchange', function (e) {
+      if (e.detail && e.detail.value && e.detail.reason !== 'input-change') paint(input.value || '');
+    });
+    cb.addEventListener('valuechange', function (e) {
+      var v = e.detail && e.detail.value;
+      if (v && e.detail.reason !== 'imperative') pick(v);
+    });
+    input.addEventListener('focus', function () {
+      paint(input.value || '');
+      setTimeout(function () { if (document.activeElement === input && cb.api && !cb.api.isOpen()) safe(function () { cb.api.open(); }); }, 0);
+    });
+    stopClick(cb);
   }
 
   // Rows for properties added through the search, plus any other changed
@@ -2710,13 +2879,14 @@
       g.appendChild(makeField({ props: ['line-height'], label: IC.leading, title: 'line-height', units: ['', 'px'], unit: '', min: 0 }));
       g.appendChild(makeField({ props: ['letter-spacing'], label: IC.tracking, title: 'letter-spacing', units: ['px', 'em'] }));
       g.appendChild(makeField({ props: ['text-align'], label: '', title: 'text-align', kind: 'seg', full: true, stretch: true, options: [
-        { v: 'left', icon: IC.alignLeft }, { v: 'center', icon: IC.alignCenter }, { v: 'right', icon: IC.alignRight }, { v: 'justify', icon: IC.alignJustify }] }));
+        { v: 'left', icon: IC.alignLeft, tip: 'Align left' }, { v: 'center', icon: IC.alignCenter, tip: 'Align center' },
+        { v: 'right', icon: IC.alignRight, tip: 'Align right' }, { v: 'justify', icon: IC.alignJustify, tip: 'Justify' }] }));
       g.appendChild(makeField({ props: ['color'], label: '', title: 'color', kind: 'color', full: true }));
     }
 
     // Appearance: opacity, corner radius, fill, stroke, shadow.
     g = section('appearance', 'Appearance');
-    g.appendChild(makeField({ props: ['opacity'], label: IC.opacity, title: 'opacity', kind: 'num', scale: 100, suffix: '%', step: 1, min: 0, max: 100 }));
+    g.appendChild(makeField({ props: ['opacity'], label: IC.opacity, title: 'opacity', kind: 'num', scale: 100, suffix: '%', step: 1, min: 0, max: 100, slider: true, full: true }));
     g.appendChild(makeField({ props: ['border-radius'], label: IC.radius, title: 'border-radius', units: ['px', 'rem', '%'], min: 0 }));
     g.appendChild(makeField({ props: ['background-color'], label: 'Fill', title: 'fill (background-color)', kind: 'color', full: true }));
     g.appendChild(makeField({ props: ['border-color'], label: 'Stroke', title: 'stroke (border-color)', kind: 'color' }));
@@ -2730,11 +2900,18 @@
     // Every change is one click from the agent: a quiet sticky row.
     var bar = el('div', 'pp-tune-send pp-hidden');
     var barText = el('span', 'pp-tune-send-text');
+    var barActs = el('div', 'pp-tune-send-acts');
+    var discardBtn = el('button', 'pp-tune-discard-btn', ic('undo', 13) + '<span>Discard</span>');
+    discardBtn.type = 'button';
+    discardBtn.setAttribute('data-tip', 'Discard all design changes');
+    discardBtn.addEventListener('click', function (e) { e.stopPropagation(); discardAll(); });
     var barBtn = el('button', 'pp-tune-send-btn', '<span></span>');
     barBtn.type = 'button';
     barBtn.addEventListener('click', function (e) { e.stopPropagation(); safe(core.sendFeedback); });
     bar.appendChild(barText);
-    bar.appendChild(barBtn);
+    barActs.appendChild(discardBtn);
+    barActs.appendChild(barBtn);
+    bar.appendChild(barActs);
     body.appendChild(bar);
     S.sendBar = { el: bar, text: barText, label: barBtn.lastChild };
 
@@ -2758,6 +2935,10 @@
     var k = (e.key || '').toLowerCase();
     if (e.key === 'Escape') {
       e.preventDefault();
+      // This listener stops keys before UI SDK's document-level Escape, so
+      // an open color popover is closed here first.
+      var openCp = S.fields.filter(function (x) { return x.cpOpen && x.cpPop && x.cpPop.api; })[0];
+      if (openCp) { openCp.cpPop.api.close(); return; }
       var f = null;
       S.fields.forEach(function (x) { if (x.input === document.activeElement) f = x; });
       if (f && f.editing) { f.editing = false; refreshField(f); f.input.blur(); return; }
@@ -2777,6 +2958,22 @@
   panel.addEventListener('mousemove', function () {
     if (S.lastHover) { S.lastHover = null; core.hideOverlay(); }
   });
+
+  /* ── discard all design changes ─────────────────────────── */
+  // Every design change on the page (styles, text, removed elements) back to
+  // the original in one undoable step; annotations and drawings are untouched.
+  function discardAll() {
+    if (!S.items.some(function (it) { return changedCount(it); })) return false;
+    endTextEdit(true);
+    beginEdit();
+    revertAll();
+    S.items = [];
+    afterChange(true);
+    if (S.sel) renderPanel();
+    var mod = /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl+';
+    safe(function () { core.showToast('Design changes discarded. ' + mod + 'Z to undo'); });
+    return true;
+  }
 
   /* ── remove element ────────────────────────────────────── */
   // Hidden with display:none while previewing; exported as a request to

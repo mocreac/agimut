@@ -1164,7 +1164,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pin:focus,
 #pinpoint-root .pp-pop-btn:focus,
 #pinpoint-root .pp-nav-btn:focus,
-#pinpoint-root .pp-switch-input:focus {
+#pinpoint-root .pp-switch:focus {
   box-shadow: none !important;
 }
 
@@ -1173,7 +1173,11 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pin:focus-visible,
 #pinpoint-root .pp-pop-btn:focus-visible,
 #pinpoint-root .pp-nav-btn:focus-visible,
-#pinpoint-root .pp-switch-input:focus-visible + .pp-switch-track {
+#pinpoint-root .pp-switch:focus-visible,
+#pinpoint-root .pp-tune-slider-thumb:has(:focus-visible),
+#pinpoint-root .pp-cp-thumb:focus-visible,
+#pinpoint-root .pp-cp-sthumb:focus-visible,
+#pinpoint-root .pp-cp-swatch:focus-visible {
   outline: 2px solid var(--pp-accent) !important;
   outline-offset: 2px;
 }
@@ -1231,7 +1235,7 @@ html.pp-commenting body * {
   transition-timing-function: var(--pp-ease);
 }
 
-#pinpoint-root .pp-bar-tip.pp-on {
+#pinpoint-root .pp-bar-tip[data-open]:not([data-starting-style]):not([data-ending-style]) {
   opacity: 1;
   transform: translateY(0);
   filter: blur(0);
@@ -1274,8 +1278,8 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-menu {
   position: fixed;
-  width: min(320px, calc(100vw - 24px));
-  max-height: calc(100vh - 120px);
+  width: min(280px, calc(100vw - 24px));
+  max-height: min(calc(100vh - 28px), var(--available-height, 100vh));
   /* Concentric with the key caps: outer radius - padding = --pp-radius-inner. */
   padding: max(2px, calc(var(--pp-radius-outer) - var(--pp-radius-inner)));
   border-radius: var(--pp-radius-outer);
@@ -1318,32 +1322,32 @@ html.pp-commenting body * {
   max-width: 132px;
 }
 
-#pinpoint-root .pp-switch-label {
+#pinpoint-root .pp-menu-row {
+  cursor: pointer !important;
+}
+
+/* UI SDK switch: track = <ui-switch>, knob = <ui-switch-thumb>. */
+#pinpoint-root .pp-switch {
   position: relative;
+  display: block;
   width: 38px;
   height: 22px;
   flex-shrink: 0;
-}
-
-#pinpoint-root .pp-switch-input {
-  position: absolute;
-  inset: 0;
-  opacity: 0;
-}
-
-#pinpoint-root .pp-switch-track {
-  position: absolute;
-  inset: 0;
   border: 1px solid var(--pp-border);
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.06);
+  cursor: pointer !important;
+  outline: none;
   transition-property: background, border-color;
   transition-duration: var(--pp-duration);
   transition-timing-function: var(--pp-ease);
 }
 
-#pinpoint-root .pp-switch-track::after {
-  content: "";
+#pinpoint-root[data-theme="light"] .pp-switch {
+  background: rgba(24, 22, 20, 0.06);
+}
+
+#pinpoint-root .pp-switch-thumb {
   position: absolute;
   top: 2px;
   left: 2px;
@@ -1351,19 +1355,29 @@ html.pp-commenting body * {
   height: 16px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.74);
-  transition-property: transform, background;
+  transition-property: translate, background;
   transition-duration: var(--pp-duration);
   transition-timing-function: var(--pp-ease);
 }
 
-#pinpoint-root .pp-switch-input:checked + .pp-switch-track {
+#pinpoint-root[data-theme="light"] .pp-switch-thumb {
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+#pinpoint-root .pp-switch[data-checked] {
   background: var(--pp-accent);
   border-color: transparent;
 }
 
-#pinpoint-root .pp-switch-input:checked + .pp-switch-track::after {
-  transform: translateX(16px);
+#pinpoint-root .pp-switch-thumb[data-checked] {
+  translate: 16px 0;
   background: #fff;
+}
+
+#pinpoint-root .pp-switch:focus-visible {
+  outline: 2px solid var(--pp-accent) !important;
+  outline-offset: 2px;
 }
 
 #pinpoint-root .pp-sc-title {
@@ -1374,7 +1388,7 @@ html.pp-commenting body * {
   letter-spacing: -0.01em;
 }
 
-#pinpoint-root .pp-btn-shortcuts.pp-sc-open {
+#pinpoint-root .pp-btn-shortcuts[aria-expanded="true"] {
   background: var(--pp-bg-soft);
   color: var(--pp-text);
 }
@@ -1482,14 +1496,6 @@ html.pp-commenting body * {
   justify-content: center;
   width: 30px;
   height: 30px;
-}
-
-#pinpoint-root .pp-nav-prev svg {
-  transform: rotate(-90deg);
-}
-
-#pinpoint-root .pp-nav-next svg {
-  transform: rotate(90deg);
 }
 
 #pinpoint-root .pp-nav-label {
@@ -1843,7 +1849,7 @@ html.pp-commenting body * {
   background: var(--pp-accent);
 }
 
-#pinpoint-root .pp-btn-more.pp-sc-open {
+#pinpoint-root .pp-btn-more[aria-expanded="true"] {
   background: var(--pp-bg-soft);
   color: var(--pp-text);
 }
@@ -1884,8 +1890,9 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-more-row:hover,
-#pinpoint-root .pp-more-row:focus-visible {
+#pinpoint-root .pp-more-row[data-highlighted] {
   background: var(--pp-bg-soft);
+  outline: none;
 }
 
 #pinpoint-root .pp-more-row:focus-visible {
@@ -2290,12 +2297,8 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   color: var(--pp-text);
 }
 
-#pinpoint-root .pp-tune-sec-closed .pp-tune-sec-chev {
+#pinpoint-root .pp-tune-sec-toggle[aria-expanded="false"] .pp-tune-sec-chev {
   transform: rotate(-90deg);
-}
-
-#pinpoint-root .pp-tune-sec-closed > .pp-tune-grid {
-  display: none;
 }
 
 #pinpoint-root .pp-tune-grid {
@@ -2487,30 +2490,53 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 /* Swatch sits 7px inside the field: r2 - 7px, clamped. */
 #pinpoint-root .pp-tune-swatch {
   position: relative;
+  display: block;
   flex-shrink: 0;
   width: 16px;
   height: 16px;
+  border: 0;
   border-radius: max(2px, calc(var(--pp-side-r2) - 6px));
-  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
+  background: var(--pp-checker);
   overflow: hidden;
   cursor: pointer !important;
+  outline: none;
 }
 
-#pinpoint-root .pp-tune-picker {
+#pinpoint-root .pp-tune-swatch-fill {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  border: 0;
-  cursor: pointer !important;
+  border-radius: inherit;
+  background: var(--color-picker-color);
+  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
+}
+
+#pinpoint-root .pp-tune-swatch:focus-visible,
+#pinpoint-root .pp-tune-cp-on .pp-tune-swatch {
+  box-shadow: 0 0 0 2px var(--pp-bg), 0 0 0 3px var(--pp-accent);
 }
 
 #pinpoint-root .pp-tune-seg {
+  position: relative;
   display: flex;
   flex: 1;
   justify-content: flex-end;
   gap: 2px;
+  isolation: isolate;
+}
+
+#pinpoint-root .pp-tune-seg-ind {
+  position: absolute;
+  z-index: -1;
+  left: var(--segmented-control-indicator-left, 0);
+  top: var(--segmented-control-indicator-top, 0);
+  width: var(--segmented-control-indicator-width, 0);
+  height: var(--segmented-control-indicator-height, 0);
+  border-radius: var(--pp-side-r3);
+  background: color-mix(in srgb, var(--pp-text) 14%, transparent);
+  transition-property: left, width;
+  transition-duration: var(--pp-duration);
+  transition-timing-function: var(--pp-ease);
+  pointer-events: none;
 }
 
 #pinpoint-root .pp-tune-seg.pp-tune-seg-stretch {
@@ -2541,9 +2567,17 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   color: var(--pp-text);
 }
 
-#pinpoint-root .pp-tune-seg-btn.pp-tune-seg-on {
-  background: color-mix(in srgb, var(--pp-text) 14%, transparent);
+#pinpoint-root .pp-tune-seg-btn[data-checked] {
   color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-seg-btn[data-checked]:hover {
+  background: transparent;
+}
+
+#pinpoint-root .pp-tune-seg-btn:focus-visible {
+  outline: 2px solid var(--pp-accent) !important;
+  outline-offset: -2px;
 }
 
 /* 3x3 alignment grid: a field-level box (r2) holding r3 cells. */
@@ -2705,6 +2739,44 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   outline-offset: 2px;
 }
 
+#pinpoint-root .pp-tune-send-acts {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+/* Discard: a quiet text button beside Send. */
+#pinpoint-root .pp-tune-discard-btn {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: 26px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pp-side-r2);
+  background: transparent;
+  color: var(--pp-text-soft);
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-discard-btn:hover {
+  background: var(--pp-bg-soft);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-discard-btn span,
+#pinpoint-root .pp-tune-discard-btn svg {
+  color: inherit;
+}
+
+#pinpoint-root .pp-tune-discard-btn:focus-visible {
+  outline: 2px solid var(--pp-accent) !important;
+  outline-offset: 2px;
+}
+
 /* Min / max disclosure. */
 #pinpoint-root .pp-tune-more {
   display: flex;
@@ -2746,12 +2818,14 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-results {
   display: flex;
   flex-direction: column;
-  max-height: 176px;
-  margin-top: 4px;
+  width: var(--anchor-width, 260px);
+  max-height: min(220px, var(--available-height, 220px));
   padding: 3px;
   overflow-y: auto;
+  border: 1px solid var(--pp-border);
   border-radius: var(--pp-side-r2);
-  background: var(--pp-bg-soft);
+  background: var(--pp-bg-strong);
+  box-shadow: var(--pp-shadow-soft);
   scrollbar-width: thin;
   scrollbar-color: var(--pp-scrollbar-thumb) transparent;
 }
@@ -2773,6 +2847,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-tune-result:hover,
+#pinpoint-root .pp-tune-result[data-highlighted],
 #pinpoint-root .pp-tune-result-on {
   background: color-mix(in srgb, var(--pp-text) 10%, transparent);
 }
@@ -2921,4 +2996,392 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-field.pp-tune-flowrow {
   height: auto;
   padding: 3px;
+}
+
+/* ── UI SDK parts ───────────────────────────────────────── */
+/* dist/agimut-ui.js (UI SDK web components) adds no CSS to the page: the
+   build records the few rules UI SDK would inject and they live here,
+   scoped to #pinpoint-root. :where() keeps them at #pinpoint-root
+   specificity so every Agimut class rule above still wins. */
+#pinpoint-root [data-slot][hidden]:not([hidden="until-found"]) {
+  display: none !important;
+}
+
+#pinpoint-root :where(ui-toolbar-button, ui-toolbar-input, ui-toolbar-link, ui-tooltip-trigger,
+  ui-menu, ui-menu-trigger, ui-menu-sub, ui-popover, ui-popover-trigger, ui-popover-close,
+  ui-number-input-control, ui-number-input-increment, ui-number-input-decrement,
+  ui-slider-thumb-input, ui-collapsible-trigger, ui-combobox, ui-combobox-input,
+  ui-combobox-trigger, ui-combobox-clear, ui-combobox-chip-remove,
+  ui-color-picker-area-canvas, ui-color-picker-input, ui-color-picker-channel-input,
+  ui-color-picker-eye-dropper, ui-color-picker-swatch-item, ui-tooltip, [as-child]) {
+  display: contents;
+}
+
+#pinpoint-root :where(ui-toolbar, ui-toolbar-group, ui-toolbar-separator, ui-menu-item,
+  ui-menu-group, ui-menu-separator, ui-switch-thumb, ui-segmented-control, ui-number-input,
+  ui-slider, ui-slider-control, ui-slider-track, ui-slider-indicator, ui-slider-thumb,
+  ui-collapsible, ui-collapsible-panel, ui-combobox-list, ui-combobox-item, ui-combobox-empty,
+  ui-combobox-status, ui-color-picker, ui-color-picker-area, ui-color-picker-area-thumb,
+  ui-color-picker-slider, ui-color-picker-slider-thumb, ui-color-picker-swatch,
+  ui-color-picker-swatches) {
+  display: block;
+}
+
+/* Popups render in place and show in the top layer (above any page
+   z-index). Undo the browser's [popover] box; Agimut classes style them. */
+#pinpoint-root :where([data-slot="popover-content"][popover], [data-slot="tooltip-content"][popover],
+  [data-slot="menu-content"][popover], [data-slot="combobox-content"][popover]) {
+  inset: auto;
+  width: auto;
+  height: auto;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  color: inherit;
+  background: none;
+}
+
+#pinpoint-root :where([data-slot="popover-content"], [data-slot="menu-content"], [data-slot="combobox-content"]) {
+  pointer-events: auto;
+  cursor: default;
+  text-align: left;
+}
+
+#pinpoint-root .pp-tip-root,
+#pinpoint-root .pp-bar-tip {
+  pointer-events: none;
+}
+
+/* Toolbar: UI SDK roving focus (one tab stop, arrows between tools). */
+#pinpoint-root ui-toolbar.pp-bar {
+  outline: none;
+}
+
+#pinpoint-root .pp-bar-sep[data-slot="toolbar-separator"] {
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-menu,
+#pinpoint-root .pp-more {
+  overscroll-behavior: contain;
+}
+
+#pinpoint-root .pp-more[data-starting-style],
+#pinpoint-root .pp-menu[data-starting-style] {
+  opacity: 0;
+}
+
+#pinpoint-root .pp-more-row {
+  cursor: pointer !important;
+}
+
+/* Number rows: the row is a UI SDK number input, the label its scrub area. */
+#pinpoint-root .pp-tune-label[data-scrubbing],
+#pinpoint-root ui-number-input[data-scrubbing] .pp-tune-label {
+  color: var(--pp-text);
+}
+
+/* Opacity slider */
+#pinpoint-root .pp-tune-slider {
+  flex: 1 1 auto;
+  min-width: 60px;
+  margin: 0 4px 0 2px;
+}
+
+#pinpoint-root .pp-tune-slider-ctl {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  cursor: pointer !important;
+  touch-action: none;
+}
+
+#pinpoint-root .pp-tune-slider-track {
+  position: relative;
+  width: 100%;
+  height: 3px;
+  border-radius: 999px;
+  background: var(--pp-border-strong);
+}
+
+#pinpoint-root .pp-tune-slider-ind {
+  height: 100%;
+  border-radius: inherit;
+  background: var(--pp-text-dim);
+}
+
+#pinpoint-root .pp-tune-slider-thumb {
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.25), 0 1px 3px rgba(0, 0, 0, 0.3);
+  translate: -50% -50%;
+}
+
+#pinpoint-root .pp-tune-field:has(.pp-tune-slider) .pp-tune-input {
+  flex: 0 0 34px;
+  text-align: right;
+}
+
+/* Comboboxes (font + property search): the input stays the field's. */
+#pinpoint-root .pp-tune-find .pp-tune-field {
+  width: 100%;
+}
+
+#pinpoint-root .pp-tune-result {
+  display: flex;
+}
+
+/* Color picker popover */
+#pinpoint-root {
+  --pp-checker: repeating-conic-gradient(#c9c9c9 0% 25%, #fff 0% 50%) 50% / 8px 8px;
+}
+
+#pinpoint-root .pp-tune-cp {
+  display: contents;
+}
+
+#pinpoint-root .pp-cp-panel {
+  width: 256px;
+  max-height: var(--available-height, 520px);
+  overflow-y: auto;
+  padding: 8px;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-side-r1);
+  background: var(--pp-bg);
+  box-shadow: var(--pp-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: pp-pop-in var(--pp-duration) var(--pp-ease);
+  scrollbar-width: thin;
+}
+
+#pinpoint-root .pp-cp-area {
+  position: relative;
+  height: 156px;
+  border-radius: var(--pp-side-r2);
+  background: var(--color-area-background);
+  box-shadow: inset 0 0 0 1px var(--pp-border);
+  cursor: crosshair !important;
+  touch-action: none;
+}
+
+#pinpoint-root .pp-cp-area canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+}
+
+#pinpoint-root .pp-cp-area:not(.pp-cp-area-canvas) canvas {
+  display: none;
+}
+
+#pinpoint-root .pp-cp-area-canvas {
+  background: var(--pp-checker);
+}
+
+#pinpoint-root .pp-cp-thumb {
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-picker-color);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, 0.3), 0 1px 4px rgba(0, 0, 0, 0.4);
+  translate: -50% -50%;
+  outline: none;
+  z-index: 1;
+}
+
+#pinpoint-root .pp-cp-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#pinpoint-root .pp-cp-sliders {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+#pinpoint-root .pp-cp-slider {
+  position: relative;
+  height: 10px;
+  border-radius: 999px;
+  background: var(--color-slider-background);
+  box-shadow: inset 0 0 0 1px var(--pp-border);
+  cursor: pointer !important;
+  touch-action: none;
+}
+
+#pinpoint-root .pp-cp-alpha {
+  background: var(--color-slider-background), var(--pp-checker);
+}
+
+#pinpoint-root .pp-cp-sthumb {
+  top: 50%;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: var(--color-picker-color);
+  box-shadow: 0 0 0 2px #fff, 0 0 0 3px rgba(0, 0, 0, 0.3), 0 1px 3px rgba(0, 0, 0, 0.4);
+  translate: -50% -50%;
+  outline: none;
+}
+
+#pinpoint-root .pp-cp-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--pp-side-r2);
+  background: var(--pp-bg-soft);
+  color: var(--pp-text-dim);
+  cursor: pointer !important;
+}
+
+#pinpoint-root .pp-cp-btn:hover {
+  color: var(--pp-text);
+  background: var(--pp-border);
+}
+
+#pinpoint-root .pp-cp-btn[data-unsupported] {
+  display: none;
+}
+
+#pinpoint-root .pp-cp-fmtseg {
+  justify-content: stretch;
+  padding: 2px;
+  border-radius: var(--pp-side-r2);
+  background: var(--pp-bg-soft);
+}
+
+#pinpoint-root .pp-cp-fmtseg .pp-tune-seg-btn {
+  flex: 1 1 0;
+  width: auto;
+  height: 22px;
+}
+
+#pinpoint-root .pp-cp-fmt-l {
+  font-size: 10.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+#pinpoint-root .pp-cp-inputs,
+#pinpoint-root .pp-cp-chans {
+  display: flex;
+  gap: 4px;
+}
+
+#pinpoint-root .pp-cp-chans:empty {
+  display: none;
+}
+
+#pinpoint-root .pp-cp-text,
+#pinpoint-root .pp-cp-ch {
+  height: 26px;
+  border-radius: var(--pp-side-r2);
+  background: var(--pp-bg-soft);
+}
+
+#pinpoint-root .pp-cp-text {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px;
+  border: 0;
+  color: var(--pp-text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+#pinpoint-root .pp-cp-ch {
+  display: flex;
+  align-items: center;
+  flex: 1 1 0;
+  min-width: 0;
+  gap: 4px;
+  padding: 0 6px;
+}
+
+#pinpoint-root .pp-cp-ch-a {
+  flex: 0 0 58px;
+}
+
+#pinpoint-root .pp-cp-ch-l {
+  font-size: 10.5px;
+  color: var(--pp-text-soft);
+}
+
+#pinpoint-root .pp-cp-ch-in {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: 0;
+  background: transparent;
+  color: var(--pp-text);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+#pinpoint-root .pp-cp-text:focus,
+#pinpoint-root .pp-cp-ch:focus-within {
+  box-shadow: inset 0 0 0 1px var(--pp-accent-border);
+}
+
+#pinpoint-root .pp-cp-vars {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+  border-top: 1px solid var(--pp-border);
+}
+
+#pinpoint-root .pp-cp-vars-title {
+  font-size: 11px;
+  color: var(--pp-text-soft);
+}
+
+#pinpoint-root .pp-cp-swatches {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+#pinpoint-root .pp-cp-swatch {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--color-picker-color);
+  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
+  cursor: pointer !important;
+}
+
+#pinpoint-root .pp-cp-swatch:hover {
+  transform: scale(1.12);
+}
+
+#pinpoint-root .pp-cp-swatch[data-selected] {
+  box-shadow: 0 0 0 2px var(--pp-bg), 0 0 0 3px var(--pp-text);
+}
+
+#pinpoint-root .pp-ico {
+  display: block;
+  flex-shrink: 0;
 }
