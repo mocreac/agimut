@@ -25,14 +25,14 @@
   "content_scripts": [
     {
       "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "js": ["dist/agimut-ui.js", "content.js", "tune.js"],
+      "js": ["dist/agimut-ui.js", "content.js", "tune.js", "xray.js"],
       "css": ["content.css"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["private/*"],
+      "resources": ["private/*", "fonts/*"],
       "matches": ["http://*/*", "https://*/*", "file:///*"],
       "use_dynamic_url": false
     }

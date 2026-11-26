@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agimut Tune test page</title>
+<style>
+  /* Design tokens Tune should detect and suggest. */
+  :root {
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-6: 24px;
+    --space-8: 2rem;
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font-size-sm: 14px;
+    --font-size-base: 1rem;
+    --font-size-xl: 1.25rem;
+    --leading-tight: 1.25;
+    --color-ink: #1d1b19;
+    --color-muted: #6b645c;
+    --color-surface: #ffffff;
+    --color-brand: #3b5bdb;
+  }
+  body { margin: 0; font: 16px/1.5 system-ui, sans-serif; color: var(--color-ink); background: #f4f1ec; }
+  .page { max-width: 880px; margin: 0 auto; padding: var(--space-8) var(--space-4); }
+  h1 { font-size: 28px; line-height: 1.2; margin: 0 0 var(--space-2); }
+  .lede { color: var(--color-muted); margin: 0 0 var(--space-6); }
+
+  /* Flex toolbar */
+  .toolbar { display: flex; align-items: center; gap: var(--space-2); padding: var(--space-3); background: var(--color-surface); border-radius: var(--radius-md); border: 1px solid #e3ddd4; }
+  .toolbar .spacer { flex: 1; }
+  .btn { padding: 6px 14px; border-radius: var(--radius-sm); border: 1px solid #d6cfc4; background: #fff; font: inherit; font-size: var(--font-size-sm); cursor: pointer; }
+  .btn-primary { background: var(--color-brand); border-color: var(--color-brand); color: #fff; }
+
+  /* Grid of cards */
+  .cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-6); }
+  .card { background: var(--color-surface); padding: var(--space-4); border-radius: var(--radius-lg); box-shadow: 0 1px 2px rgba(0,0,0,.06); }
+  .card h3 { margin: 0 0 var(--space-1); font-size: 18px; }
+  .card p { margin: 0; color: var(--color-muted); font-size: var(--font-size-sm); }
+
+  /* Tailwind-like utilities (hand-written so the page needs no CDN). */
+  .flex { display: flex; } .flex-col { flex-direction: column; } .items-center { align-items: center; }
+  .justify-between { justify-content: space-between; } .gap-2 { gap: .5rem; } .gap-4 { gap: 1rem; }
+  .p-2 { padding: .5rem; } .p-4 { padding: 1rem; } .px-3 { padding-left: .75rem; padding-right: .75rem; } .py-1 { padding-top: .25rem; padding-bottom: .25rem; }
+  .mt-6 { margin-top: 1.5rem; } .rounded-md { border-radius: .375rem; } .rounded-lg { border-radius: .5rem; } .rounded-full { border-radius: 9999px; }
+  .bg-white { background: #fff; } .text-sm { font-size: .875rem; line-height: 1.25rem; } .text-xs { font-size: .75rem; }
+  .font-semibold { font-weight: 600; } .text-gray-500 { color: #6b7280; } .border { border: 1px solid #e5e7eb; } .shadow-sm { box-shadow: 0 1px 2px 0 rgba(0,0,0,.05); }
+  .bg-indigo-50 { background: #eef2ff; } .text-indigo-700 { color: #4338ca; } .w-10 { width: 2.5rem; } .h-10 { height: 2.5rem; } .bg-gray-200 { background: #e5e7eb; }
+
+  .prose { margin-top: var(--space-6); max-width: 60ch; }
+  .prose p { margin: 0 0 var(--space-3); }
+  a { color: var(--color-brand); }
+</style>
+</head>
+<body>
+  <main class="page">
+    <h1>Tune test page</h1>
+    <p class="lede">Press <b>T</b> in Agimut, click any element, then tweak spacing, size, layout, type, and appearance.</p>
+
+    <nav class="toolbar" aria-label="Demo toolbar">
+      <button class="btn" type="button" onclick="alert('page click handler fired')">Cancel</button>
+      <span class="spacer"></span>
+      <a href="#nowhere" class="btn">Preview</a>
+      <button class="btn btn-primary" type="button">Publish</button>
+    </nav>
+
+    <section class="cards" aria-label="Cards">
+      <article class="card"><h3>Spacing</h3><p>Padding and margin use the --space-* tokens.</p></article>
+      <article class="card"><h3>Radius</h3><p>Cards use --radius-lg, buttons --radius-sm.</p></article>
+      <article class="card"><h3>Type</h3><p>Body copy is --font-size-sm in --color-muted.</p></article>
+    </section>
+
+    <div class="mt-6 flex items-center justify-between gap-4 p-4 bg-white rounded-lg border shadow-sm" data-testid="tw-row">
+      <div class="flex items-center gap-2">
+        <div class="w-10 h-10 rounded-full bg-gray-200"></div>
+        <div class="flex flex-col">
+          <span class="text-sm font-semibold">Utility-class row</span>
+          <span class="text-xs text-gray-500">Tune should suggest p-*, gap-*, rounded-*, text-*</span>
+        </div>
+      </div>
+      <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700">Badge</span>
+    </div>
+
+    <div class="prose">
+      <p>This paragraph is plain text. Try font size, line height, letter spacing, alignment, and color. <a href="#link">A link</a> inside should not navigate while Tune is on.</p>
+      <p style="color: #8a4b2a">This paragraph already has an inline style. Reset must restore it exactly.</p>
+    </div>
+  </main>
+</body>
+</html>

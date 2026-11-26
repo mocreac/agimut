@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agimut — Live UI Playground</title>
+  <link rel="stylesheet" href="/content.css">
+  <style>
+    :root {
+      --bg-neutral-900: #111113;
+      --bg-neutral-800: #1e1e21;
+      --bg-neutral-500: #52525b;
+      --bg-neutral-0: #ffffff;
+      --text-primary: #f4f4f5;
+      --text-muted: #a1a1aa;
+      --accent-orange: #e85102;
+      --accent-blue: #3b82f6;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: #0b0b0d;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", sans-serif;
+      padding: 32px 32px 120px 376px;
+    }
+    .stage {
+      max-width: 820px;
+      display: flex;
+      flex-direction: column;
+      gap: 24px;
+    }
+    .stage-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .stage-title { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.02em; }
+    .stage-sub { margin: 4px 0 0; font-size: 13px; color: var(--text-muted); }
+    .stage-controls { display: flex; gap: 8px; }
+    .stage-btn {
+      height: 32px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-neutral-800);
+      color: var(--text-primary);
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .stage-btn:hover { background: #27272a; }
+    .demo-stack {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 20px;
+      border-radius: 16px;
+      background: var(--bg-neutral-800);
+      border: 1px solid var(--border-subtle);
+    }
+    .demo-card {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 16px;
+      border-radius: 12px;
+      background: var(--bg-neutral-900);
+      border: 1px solid var(--border-subtle);
+    }
+    .demo-card h2 { margin: 0; font-size: 16px; font-weight: 600; }
+    .demo-card p { margin: 0; font-size: 13px; color: var(--text-muted); line-height: 1.5; }
+    .demo-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 16px;
+      border-radius: 16px;
+      background: var(--bg-neutral-800);
+      border: 1px solid var(--border-subtle);
+    }
+    .demo-tile {
+      padding: 16px;
+      border-radius: 8px;
+      background: var(--bg-neutral-900);
+      border: 1px solid var(--border-subtle);
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .popup-preview {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .popup-preview h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--text-muted); }
+    .popup-frame {
+      width: 360px;
+      height: 610px;
+      border: 1px solid var(--border-subtle);
+      border-radius: 16px;
+      overflow: hidden;
+      background: #080808;
+    }
+    body.light { background: #eeede9; color: #181614; }
+    body.light .demo-stack, body.light .demo-grid { background: #ffffff; border-color: rgba(0,0,0,0.08); }
+    body.light .demo-card, body.light .demo-tile { background: #f7f6f3; border-color: rgba(0,0,0,0.08); }
+    body.light .stage-btn { background: #ffffff; color: #181614; border-color: rgba(0,0,0,0.12); }
+  </style>
+  <script>
+    // Lightweight chrome.* shim so Agimut runs directly on a normal web page
+    window.chrome = {
+      runtime: {
+        id: 'agimut-preview',
+        lastError: null,
+        getURL: (p) => '/' + String(p || '').replace(/^\/+/, ''),
+        sendMessage: (msg, cb) => {
+          if (!cb) return;
+          if (msg && msg.type === 'agimut:status') return cb({ connected: false });
+          if (msg && msg.type === 'agimut:fonts') {
+            fetch('/google-fonts.json').then(r => r.json()).then(list => cb({ ok: true, fonts: list })).catch(() => cb({ ok: false }));
+            return;
+          }
+          cb({});
+        },
+        onMessage: { addListener: () => {} }
+      },
+      storage: {
+        local: {
+          get: (k, cb) => cb && cb({}),
+          set: (v, cb) => cb && cb()
+        }
+      }
+    };
+  </script>
+</head>
+<body>
+  <div class="stage">
+    <div class="stage-head">
+      <div>
+        <h1 class="stage-title">Agimut Live UI Playground</h1>
+        <p class="stage-sub">Click any element in Design mode to inspect Stack/Grid layout, Fill/Color picker, typography, and toolbar.</p>
+      </div>
+      <div class="stage-controls">
+        <button class="stage-btn" id="btn-theme">Toggle Light / Dark</button>
+        <button class="stage-btn" id="btn-select-stack">Select Stack</button>
+        <button class="stage-btn" id="btn-select-grid">Select Grid</button>
+      </div>
+    </div>
+
+    <div class="demo-stack" id="sample-stack">
+      <div class="demo-card">
+        <h2>Who to follow</h2>
+        <p>Click this heading or the parent stack to test Layout, Spacing, Typography, and Fill variables.</p>
+      </div>
+      <div class="demo-card">
+        <h2>Design tokens</h2>
+        <p>This page defines CSS color variables (--bg-neutral-*, --text-*, --accent-*) for the Fill popover.</p>
+      </div>
+    </div>
+
+    <div class="demo-grid" id="sample-grid">
+      <div class="demo-tile">Grid tile 1</div>
+      <div class="demo-tile">Grid tile 2</div>
+      <div class="demo-tile">Grid tile 3</div>
+    </div>
+
+    <div class="popup-preview">
+      <h3>Extension Popup (popup.html)</h3>
+      <iframe class="popup-frame" id="popup-frame" src="/popup.html"></iframe>
+    </div>
+  </div>
+
+  <script src="/dist/agimut-ui.js"></script>
+  <script src="/content.js"></script>
+  <script src="/tune.js"></script>
+  <script src="/xray.js"></script>
+  <script>
+    // Auto-open Agimut in Design mode with the sample stack selected
+    window.addEventListener('load', () => {
+      setTimeout(() => {
+        const root = document.getElementById('pinpoint-root');
+        if (!root) return;
+        const toggle = root.querySelector('.pp-toggle');
+        if (toggle) toggle.click();
+        setTimeout(() => {
+          const btnTune = root.querySelector('.pp-btn-tune');
+          if (btnTune) btnTune.click();
+          setTimeout(() => {
+            selectEl(document.getElementById('sample-stack'));
+          }, 120);
+        }, 120);
+      }, 200);
+    });
+
+    document.getElementById('btn-theme').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const root = document.getElementById('pinpoint-root');
+      const light = !document.body.classList.contains('light');
+      document.body.classList.toggle('light', light);
+      if (root) root.setAttribute('data-theme', light ? 'light' : 'dark');
+      const pf = document.getElementById('popup-frame');
+      try { pf.contentDocument.body.setAttribute('data-theme', light ? 'light' : 'dark'); } catch {}
+    });
+
+    function selectEl(el) {
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      // Click near the inner padding edge so deepestAt hits the container itself, not a child card
+      const x = r.left + 8;
+      const y = r.top + 8;
+      el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, clientX: x, clientY: y, button: 0 }));
+    }
+
+    document.getElementById('btn-select-stack').addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectEl(document.getElementById('sample-stack'));
+    });
+
+    document.getElementById('btn-select-grid').addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectEl(document.getElementById('sample-grid'));
+    });
+  </script>
+</body>
+</html>

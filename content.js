@@ -1,6 +1,30 @@
 (function () {
   'use strict';
 
+  /* ── bundled typography (Inter Variable, Inter Display, Obel Mono) ── */
+  (function loadBundledFonts() {
+    if (typeof FontFace !== 'function' || !document.fonts) return;
+    function fontUrl(file) {
+      try {
+        if (chrome && chrome.runtime && typeof chrome.runtime.getURL === 'function') {
+          return chrome.runtime.getURL('fonts/' + file);
+        }
+      } catch (e) {}
+      return 'fonts/' + file;
+    }
+    var specs = [
+      ['Agimut Inter', 'InterVariable.woff2', { weight: '100 900', style: 'normal', display: 'swap' }],
+      ['Agimut Inter Display', 'InterDisplay-SemiBold.woff2', { weight: '600', style: 'normal', display: 'swap' }],
+      ['Agimut Obel Mono', 'ObelMono-VF.woff2', { weight: '100 900', style: 'normal', display: 'swap' }],
+    ];
+    specs.forEach(function (s) {
+      try {
+        var face = new FontFace(s[0], 'url("' + fontUrl(s[1]) + '") format("woff2")', s[2]);
+        document.fonts.add(face);
+      } catch (e) {}
+    });
+  })();
+
   /* ── state ─────────────────────────────────────────────── */
   var active = false;
   var commenting = false;
@@ -231,7 +255,9 @@
     comment:  icon('comment', 18),
     draw:     icon('draw', 18),
     design:   icon('design', 18),
+    xray:     icon('xray', 18),
     freeze:   icon('freeze', 18),
+    eraser:   icon('eraser', 18),
     send:     icon('send', 18),
     copy:     icon('copy', 18),
     trash:    icon('trash', 18),
@@ -254,6 +280,7 @@
     image:     icon('image', 16),
     grip:      icon('grip', 14),
     collapse:  icon('collapse', 16),
+    plus:      icon('plus', 16),
   };
 
   var logoSvg = '<svg width="22" height="17" viewBox="83 68 378 289" fill="none" stroke="currentColor" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"><path d="M113.279 198.073L225.785 327.192V98.2M225.785 327.192L331.751 122.192H430.911"/></svg>';
@@ -339,33 +366,31 @@
   bar.className = 'pp-bar pp-side-foot';
   bar.setAttribute('aria-label', 'Agimut tools');
   bar.innerHTML =
-    barBtn('pp-btn-cursor', 'Cursor (no tool)', 'V', tb.cursor, ' aria-pressed="false"') +
+    // Repositioning grip: not a tool (no shortcut, not a toolbar item).
+    // Dragging it moves the toolbar; release snaps to the nearest corner.
+    '<span class="pp-bar-grip" role="button" tabindex="-1" data-tip="Move toolbar" aria-label="Move toolbar">' + icon('grip', 16) + '</span>' +
     barBtn('pp-btn-comment', 'Comment', 'C', tb.comment) +
-    barBtn('pp-btn-pen', 'Draw', 'P', tb.draw) +
     barBtn('pp-btn-tune', 'Design mode', 'T', tb.design) +
+    '<span class="pp-pen-wrap">' +
+      '<div class="pp-pen-tray" role="group" aria-label="Pen tools" aria-hidden="true">' +
+        '<button type="button" class="pp-pen-color is-active" data-color="0" style="--pen-c:#DC3626" data-tip="Red" aria-label="Red ink" aria-pressed="true"></button>' +
+        '<button type="button" class="pp-pen-color" data-color="2" style="--pen-c:#5CF252" data-tip="Green" aria-label="Green ink" aria-pressed="false"></button>' +
+        '<button type="button" class="pp-pen-color" data-color="3" style="--pen-c:#3B82F6" data-tip="Blue" aria-label="Blue ink" aria-pressed="false"></button>' +
+        '<span class="pp-pen-sep" aria-hidden="true"></span>' +
+        '<button type="button" class="pp-pen-eraser" data-tip="Eraser" data-keys="Alt" aria-label="Eraser" aria-pressed="false">' + tb.eraser + '</button>' +
+      '</div>' +
+      barBtn('pp-btn-pen', 'Draw', 'P', tb.draw) +
+    '</span>' +
+    barBtn('pp-btn-xray', 'X-ray', 'G', tb.xray) +
     barBtn('pp-btn-freeze', 'Freeze page', 'F', tb.freeze) +
     '<ui-toolbar-separator class="pp-bar-sep pp-sep-a"></ui-toolbar-separator>' +
     '<span class="pp-send-wrap">' +
-      barBtn('pp-btn-send', 'Send to agent', 'A', tb.send) +
+      barBtn('pp-btn-copy', 'Copy prompt', 'A', tb.copy) +
       '<span class="pp-count pp-hidden"></span>' +
     '</span>' +
-    barBtn('pp-btn-copy', 'Copy prompt', '', tb.copy) +
-    '<ui-toolbar-separator class="pp-bar-sep pp-sep-b"></ui-toolbar-separator>' +
     barBtn('pp-btn-delete', 'Delete all', 'X,X,X', tb.trash) +
-    '<ui-toolbar-separator class="pp-bar-sep pp-sep-c"></ui-toolbar-separator>' +
-    '<ui-popover class="pp-pop-root pp-settings-root">' +
-      '<ui-toolbar-button><ui-popover-trigger>' +
-        '<button type="button" class="pp-bar-btn pp-btn-shortcuts" data-tip="Settings" aria-label="Settings">' + tb.settings + '</button>' +
-      '</ui-popover-trigger></ui-toolbar-button>' +
-      '<ui-popover-content class="pp-menu" anchor="#pinpoint-root > .pp-side" side="right" align="end" side-offset="8" collision-padding="14" aria-label="Settings and shortcuts"></ui-popover-content>' +
-    '</ui-popover>' +
-    barBtn('pp-btn-close', 'Disable on this site', 'Esc', tb.close) +
-    '<ui-menu class="pp-pop-root pp-more-root">' +
-      '<ui-toolbar-button><ui-menu-trigger>' +
-        '<button type="button" class="pp-bar-btn pp-btn-more" data-tip="More" aria-label="More actions">' + tb.more + '</button>' +
-      '</ui-menu-trigger></ui-toolbar-button>' +
-      '<ui-menu-content class="pp-more" anchor="#pinpoint-root > .pp-side" side="right" align="end" side-offset="8" collision-padding="14" aria-label="More actions"></ui-menu-content>' +
-    '</ui-menu>' +
+    '<ui-toolbar-separator class="pp-bar-sep pp-sep-b"></ui-toolbar-separator>' +
+    barBtn('pp-btn-close', 'Minimize', 'Esc', tb.close) +
     barBtn('pp-btn-expand', 'Expand sidebar', '', tb.expand, ' aria-expanded="false"');
 
   /* ── sidebar shell ─────────────────────────────────────── */
@@ -379,11 +404,11 @@
   side.innerHTML =
     '<div class="pp-side-head">' +
       '<span class="pp-side-grip" aria-hidden="true">' + ico.grip + '</span>' +
-      '<div class="pp-side-titles"><div class="pp-side-title">Agimut</div><div class="pp-side-sub"></div></div>' +
+      '<div class="pp-side-titles"><div class="pp-side-title">Agimut</div></div>' +
       '<div class="pp-side-actions"></div>' +
       '<button class="pp-side-hbtn pp-side-collapse" data-tip="Collapse sidebar" aria-label="Collapse sidebar" aria-expanded="true">' + ico.collapse + '</button>' +
     '</div>' +
-    '<div class="pp-side-body"><div class="pp-side-empty">Click an element to inspect it.</div></div>';
+    '<div class="pp-side-body pp-hidden"><div class="pp-side-empty"></div></div>';
   side.appendChild(bar);
   root.appendChild(side);
   var sideHead = side.querySelector('.pp-side-head');
@@ -441,134 +466,27 @@
   toggle.appendChild(toggleBadge);
   root.appendChild(toggle);
 
-  /* ── menu panel (settings + shortcuts) ─────────────────── */
-  // A UI SDK popover opened by the Settings toolbar button; its switches are
-  // UI SDK switches. Placement, focus, Escape and outside presses are UI SDK's.
-  var settingsRoot = bar.querySelector('.pp-settings-root');
-  var menuPanel = settingsRoot.querySelector('ui-popover-content');
-  function switchRow(label, cls) {
-    return '<label class="pp-menu-row">' +
-        '<span class="pp-menu-label">' + label + '</span>' +
-        '<ui-switch class="pp-switch ' + cls + '"><ui-switch-thumb class="pp-switch-thumb"></ui-switch-thumb></ui-switch>' +
-      '</label>';
-  }
-  menuPanel.innerHTML =
-    '<div class="pp-menu-section">' +
-      '<div class="pp-sc-title">Settings</div>' +
-      switchRow('Keyboard navigation', 'pp-keynav-toggle') +
-      switchRow('Clear after copy', 'pp-clearcopy-toggle') +
-    '</div>' +
-    '<div class="pp-menu-divider"></div>' +
-    '<div class="pp-menu-section">' +
-      '<div class="pp-sc-title">Shortcuts</div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Cursor (no tool)</span><div class="pp-sc-keys"><kbd class="pp-key">V</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Comment mode</span><div class="pp-sc-keys"><kbd class="pp-key">C</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Draw</span><div class="pp-sc-keys"><kbd class="pp-key">P</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Design mode</span><div class="pp-sc-keys"><kbd class="pp-key">T</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Freeze page</span><div class="pp-sc-keys"><kbd class="pp-key">F</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Straight line</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Undo / redo line</span><div class="pp-sc-keys"><kbd class="pp-key">' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl') + '</kbd><kbd class="pp-key">Z</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Erase lines</span><div class="pp-sc-keys"><kbd class="pp-key">' + (/Mac|iPhone|iPad/.test(navigator.platform) ? '\u2325' : 'Alt') + '</kbd><kbd class="pp-key">Drag</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Send to agent</span><div class="pp-sc-keys"><kbd class="pp-key">A</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Send & clear</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd><kbd class="pp-key">A</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Delete all</span><div class="pp-sc-keys"><kbd class="pp-key">X</kbd><kbd class="pp-key">X</kbd><kbd class="pp-key">X</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Undo delete</span><div class="pp-sc-keys"><kbd class="pp-key">Z</kbd></div></div>' +
-    '</div>' +
-    '<div class="pp-menu-divider"></div>' +
-    '<div class="pp-menu-section">' +
-      '<div class="pp-sc-title">Navigation</div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Move selection</span><div class="pp-sc-keys"><kbd class="pp-key">\u2190</kbd><kbd class="pp-key">\u2191</kbd><kbd class="pp-key">\u2193</kbd><kbd class="pp-key">\u2192</kbd></div></div>' +
-      '<div class="pp-sc-row"><span class="pp-sc-label">Parent / child</span><div class="pp-sc-keys"><kbd class="pp-key">Shift</kbd><kbd class="pp-key">\u2191</kbd><kbd class="pp-key">\u2193</kbd></div></div>' +
-    '</div>';
+  /* ── pen sub-tools drawer refs ────────────────────────── */
+  var penWrap = bar.querySelector('.pp-pen-wrap');
+  var penTray = bar.querySelector('.pp-pen-tray');
+  var penColorBtns = bar.querySelectorAll('.pp-pen-color');
+  var penEraserBtn = bar.querySelector('.pp-pen-eraser');
 
   /* ── button refs ───────────────────────────────────────── */
   var btnComment = bar.querySelector('.pp-btn-comment');
   var btnPen     = bar.querySelector('.pp-btn-pen');
   var btnFreeze  = bar.querySelector('.pp-btn-freeze');
-  var btnCursor  = bar.querySelector('.pp-btn-cursor');
-  var btnSend    = bar.querySelector('.pp-btn-send');
   var btnCopy    = bar.querySelector('.pp-btn-copy');
   var btnDelete  = bar.querySelector('.pp-btn-delete');
   var btnClose      = bar.querySelector('.pp-btn-close');
-  var btnShortcuts  = bar.querySelector('.pp-btn-shortcuts');
+
   var countEl       = bar.querySelector('.pp-count');
   var btnExpand     = bar.querySelector('.pp-btn-expand');
-  var btnMore       = bar.querySelector('.pp-btn-more');
-
-  /* ── footer overflow ("more") menu ─────────────────────── */
-  // Expanded footer shows Comment / Draw / Design mode, Send, Delete all,
-  // Settings, Close and More. Freeze page, Copy prompt (plus any plugin
-  // buttons) stay in the bar, hidden by CSS, and are listed here as a
-  // row that clicks the real button, so state, shortcuts and listeners are
-  // unchanged. Collapsed, the classic single row shows them all.
-  var PRIMARY_BTN = /\bpp-btn-(cursor|comment|pen|tune|send|delete|shortcuts|close|more|expand)\b/;
-  var moreRoot = bar.querySelector('.pp-more-root');
-  var moreMenu = moreRoot.querySelector('ui-menu-content');
-  var moreButtons = [];
-
-  function overflowButtons() {
-    return Array.prototype.filter.call(bar.querySelectorAll('.pp-bar-btn'), function (b) {
-      return !PRIMARY_BTN.test(b.className) && !b.classList.contains('pp-undo-btn');
-    });
-  }
-
-  function syncMoreBadge() {
-    btnMore.classList.toggle('pp-more-flag', overflowButtons().some(function (b) {
-      return b.classList.contains('pp-active-btn');
-    }));
-  }
-
-  // Rows are UI SDK menu items (roving focus, typeahead, Escape) rebuilt on
-  // open; choosing one clicks the real toolbar button.
-  function buildMoreMenu() {
-    moreButtons = overflowButtons().filter(function (b) {
-      // Plugin buttons can stay hidden until they are configured.
-      return !b.classList.contains('pp-hidden');
-    });
-    moreMenu.innerHTML = '';
-    moreButtons.forEach(function (b, i) {
-      var row = document.createElement('ui-menu-item');
-      row.setAttribute('value', String(i));
-      row.className = 'pp-more-row' + (b.classList.contains('pp-active-btn') ? ' pp-more-on' : '');
-      var ic = document.createElement('span');
-      ic.className = 'pp-more-icon';
-      ic.innerHTML = b.innerHTML;
-      var label = document.createElement('span');
-      label.className = 'pp-more-label';
-      label.textContent = b.getAttribute('data-tip') || b.getAttribute('aria-label') || '';
-      row.appendChild(ic);
-      row.appendChild(label);
-      var keys = b.getAttribute('data-keys');
-      if (keys) {
-        var kw = document.createElement('span');
-        kw.className = 'pp-more-keys';
-        kw.setAttribute('aria-hidden', 'true');
-        keys.split(',').forEach(function (k) {
-          var kbd = document.createElement('kbd');
-          kbd.className = 'pp-key';
-          kbd.textContent = k;
-          kw.appendChild(kbd);
-        });
-        row.appendChild(kw);
-      }
-      if (b.classList.contains('pp-btn-close')) row.classList.add('pp-more-danger');
-      moreMenu.appendChild(row);
-    });
-  }
-
+  var PRIMARY_BTN = /\bpp-btn-(comment|tune|pen|xray|freeze|copy|delete|close)\b/;
+  function syncMoreBadge() {}
   function popupOpen(rootEl) { return !!(rootEl && rootEl.api && rootEl.api.isOpen && rootEl.api.isOpen()); }
   function closePopup(rootEl) { if (popupOpen(rootEl)) rootEl.api.close(); }
-
-  function hideMore() { closePopup(moreRoot); }
-
-  moreRoot.addEventListener('openchange', function (e) {
-    if (e.detail && e.detail.value) { hideBarTip(); buildMoreMenu(); }
-  });
-  moreRoot.addEventListener('action', function (e) {
-    var b = moreButtons[+(e.detail && e.detail.value)];
-    if (b) setTimeout(function () { b.click(); }, 0);
-  });
-  moreMenu.addEventListener('click', function (e) { e.stopPropagation(); });
+  function hideMore() {}
   // Roving focus only visits the buttons the footer shows: expanded, the
   // overflow buttons (Freeze, Copy, plugin buttons) leave the toolbar's item
   // set (their <ui-toolbar-button> wrapper is removed) and are reached from
@@ -593,6 +511,7 @@
     });
   }
 
+  syncMoreBadge();
   if (typeof MutationObserver !== 'undefined') {
     try {
       new MutationObserver(function () { syncMoreBadge(); syncToolbarItems(); }).observe(bar, { attributes: true, attributeFilter: ['class'], subtree: true });
@@ -602,6 +521,12 @@
   function applyTheme(theme) {
     uiTheme = theme === 'light' ? 'light' : 'dark';
     root.setAttribute('data-theme', uiTheme);
+  }
+
+  // Theme color chosen in the extension popup (default amber).
+  function applyAccent(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) hex = '#f57a00';
+    root.style.setProperty('--pp-accent', hex);
   }
 
   function normalizeToolbarPosition(position) {
@@ -684,6 +609,9 @@
     side.style.maxHeight = Math.max(80, vh - SIDE_INSET * 2) + 'px';
     var h = side.offsetHeight || 52;
     sidePos.offset = clampNum(sidePos.offset, SIDE_INSET, Math.max(SIDE_INSET, vh - h - SIDE_INSET));
+    side.classList.toggle('pp-side-top', sidePos.anchor === 'top');
+    side.classList.toggle('pp-side-right', sidePos.side === 'right');
+    toggle.classList.toggle('pp-toggle-right', sidePos.side === 'right');
     if (!sideDragging) setEdge(side, sidePos.side, SIDE_INSET, sidePos.anchor, sidePos.offset);
     var th = toggle.offsetHeight || 52;
     setEdge(toggle, sidePos.side, SIDE_INSET, sidePos.anchor, clampNum(sidePos.offset, SIDE_INSET, Math.max(SIDE_INSET, vh - th - SIDE_INSET)));
@@ -698,15 +626,25 @@
     if (!r.width) r = { left: SIDE_INSET, right: SIDE_INSET + 52, top: vh - SIDE_INSET - 52, bottom: vh - SIDE_INSET };
     var horiz = sidePos.side === 'left' ? 'left' : 'right';
     var x = sidePos.side === 'left' ? r.right + SAT_GAP : vw - r.left + SAT_GAP;
-    var bottom = Math.max(SIDE_INSET, vh - r.bottom);
-    // Settings + More are UI SDK popups anchored to the sidebar, on its page side.
-    [menuPanel, moreMenu].forEach(function (p) {
-      p.setAttribute('side', sidePos.side === 'left' ? 'right' : 'left');
-      p.setAttribute('align', sidePos.anchor === 'bottom' ? 'end' : 'start');
-    });
-    setEdge(navPill, horiz, x, 'bottom', bottom);
-    var tb = bottom + (navPillActive ? (navPill.offsetHeight || 40) + 4 : 0);
-    setEdge(toast, horiz, x, 'bottom', tb);
+    var bottom = Math.max(0, Math.round(vh - r.bottom));
+    var topEdge = Math.max(0, Math.round(r.top));
+
+    var compact = side.classList.contains('pp-hidden') || sideCollapsed || side.classList.contains('pp-side-paused');
+    var useTop = compact && sidePos.anchor === 'top';
+    var toastH = toast.offsetHeight || 48;
+    if (useTop) {
+      var alignedTop = Math.round(r.top + (r.height - toastH) / 2);
+      setEdge(navPill, horiz, x, 'top', topEdge);
+      var tt = navPillActive ? topEdge + (navPill.offsetHeight || 40) + 8 : alignedTop;
+      setEdge(toast, horiz, x, 'top', tt);
+    } else {
+      setEdge(navPill, horiz, x, 'bottom', bottom);
+      var alignedBottom = compact
+        ? Math.round((vh - r.bottom) + (r.height - toastH) / 2)
+        : bottom;
+      var tb = navPillActive ? bottom + (navPill.offsetHeight || 40) + 8 : alignedBottom;
+      setEdge(toast, horiz, x, 'bottom', tb);
+    }
   }
 
   if (typeof ResizeObserver !== 'undefined') {
@@ -721,10 +659,11 @@
   function sideDragStart(e) {
     if (e.button !== 0) return;
     if (e.target.closest('button, input, select, label, a, .pp-count')) return;
-    if (!sideHead.contains(e.target) && e.target !== bar && !e.target.classList.contains('pp-bar-sep')) return;
+    var grip = !!e.target.closest('.pp-bar-grip');
+    if (!grip && !sideHead.contains(e.target) && e.target !== bar && !e.target.classList.contains('pp-bar-sep')) return;
     e.preventDefault();
     var r = side.getBoundingClientRect();
-    sideDragging = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, id: e.pointerId };
+    sideDragging = { dx: e.clientX - r.left, dy: e.clientY - r.top, w: r.width, h: r.height, id: e.pointerId, grip: grip };
     try { side.setPointerCapture(e.pointerId); } catch (err) { /* */ }
     side.classList.add('pp-side-dragging');
     hideBarTip();
@@ -745,13 +684,15 @@
 
   function sideDragEnd() {
     if (!sideDragging) return;
+    var fromGrip = sideDragging.grip;
     sideDragging = null;
     side.classList.remove('pp-side-dragging');
     var before = side.getBoundingClientRect();
     var vw = window.innerWidth, vh = window.innerHeight;
     sidePos.side = before.left + before.width / 2 < vw / 2 ? 'left' : 'right';
     sidePos.anchor = before.top + before.height / 2 < vh / 2 ? 'top' : 'bottom';
-    sidePos.offset = sidePos.anchor === 'top' ? before.top : vh - before.bottom;
+    // The grip snaps to one of the 4 toolbarPosition corners; header drags keep their offset.
+    sidePos.offset = fromGrip ? SIDE_INSET : (sidePos.anchor === 'top' ? before.top : vh - before.bottom);
     layoutSide();
     // FLIP the snap so it glides to the edge instead of jumping.
     var after = side.getBoundingClientRect();
@@ -760,9 +701,9 @@
       side.style.transition = 'none';
       side.style.transform = 'translate(' + (before.left - after.left) + 'px,' + (before.top - after.top) + 'px)';
       void side.offsetWidth;
-      side.style.transition = 'transform 180ms var(--pp-ease)';
+      side.style.transition = 'transform 250ms cubic-bezier(0.23, 1, 0.32, 1)';
       side.style.transform = '';
-      setTimeout(function () { side.style.transition = ''; }, 200);
+      setTimeout(function () { side.style.transition = ''; layoutSatellites(); }, 270);
     }
     saveSidebarState();
   }
@@ -781,7 +722,9 @@
   // red on most backgrounds, black where the page itself is red or orange,
   // so a mark never disappears into the surface it sits on.
   var PEN_WIDTH = 4;
-  var PEN_COLORS = ['#FF2E01', '#000000'];
+  var PEN_COLORS = ['#DC3626', '#000000', '#5CF252', '#3B82F6'];
+  var penSelectedColor = 0;      // 0 = red, 2 = green, 3 = blue
+  var penEraserTool = false;     // toggled from the Pen sub-tools tray
   var PEN_LINE_STEP = 6;         // px between colour samples on a Shift line
   var SVG_NS = 'http://www.w3.org/2000/svg';
   var penOn = false;
@@ -838,6 +781,7 @@
   }
 
   function penColorAt(pageX, pageY) {
+    if (penSelectedColor !== 0) return penSelectedColor;
     var x = pageX - window.scrollX, y = pageY - window.scrollY;
     if (x < 0 || y < 0 || x >= window.innerWidth || y >= window.innerHeight) return 0;
     var stack = document.elementsFromPoint(x, y);
@@ -847,6 +791,45 @@
       if (c !== null) return c;
     }
     return 0;
+  }
+
+  function syncPenTray() {
+    if (!penWrap) return;
+    penWrap.classList.toggle('pp-pen-open', penOn);
+    if (penTray) penTray.setAttribute('aria-hidden', penOn ? 'false' : 'true');
+    Array.prototype.forEach.call(penColorBtns, function (b) {
+      var active = !penEraserTool && (+b.getAttribute('data-color') === penSelectedColor);
+      b.classList.toggle('is-active', active);
+      b.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    if (penEraserBtn) {
+      penEraserBtn.classList.toggle('is-active', penEraserTool);
+      penEraserBtn.setAttribute('aria-pressed', penEraserTool ? 'true' : 'false');
+    }
+    penSurface.classList.toggle('pp-pen-erasing', penOn && (penEraserTool || penErasing));
+  }
+
+  Array.prototype.forEach.call(penColorBtns, function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      penSelectedColor = +b.getAttribute('data-color') || 0;
+      penEraserTool = false;
+      if (!penOn) startPen();
+      syncPenTray();
+    });
+  });
+
+  if (penEraserBtn) {
+    penEraserBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      penEraserTool = !penEraserTool;
+      if (!penOn) startPen();
+      syncPenTray();
+    });
+  }
+
+  if (penTray) {
+    penTray.addEventListener('click', function (e) { e.stopPropagation(); });
   }
 
   var PEN_MIN_STEP = 1.5;          // ignore jitter closer than this
@@ -940,7 +923,7 @@
     return list.map(function (d) {
       var pts = (d && Array.isArray(d.pts) ? d.pts : []).filter(function (p) {
         return Array.isArray(p) && isFinite(p[0]) && isFinite(p[1]);
-      }).map(function (p) { return [penRound(+p[0]), penRound(+p[1]), p[2] === 1 ? 1 : 0]; });
+      }).map(function (p) { var ci = +p[2]; return [penRound(+p[0]), penRound(+p[1]), (ci >= 0 && ci < PEN_COLORS.length) ? ci : 0]; });
       return { pts: pts };
     }).filter(function (d) { return d.pts.length > 0; });
   }
@@ -974,7 +957,7 @@
     e.preventDefault();
     e.stopPropagation();
     try { penSurface.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
-    if (e.altKey) {
+    if (e.altKey || penEraserTool) {
       penErasing = true;
       penSurface.classList.add('pp-pen-erasing');
       penEraseAt(e);
@@ -1015,7 +998,7 @@
   function penFinish() {
     if (penErasing) {
       penErasing = false;
-      penSurface.classList.remove('pp-pen-erasing');
+      penSurface.classList.toggle('pp-pen-erasing', penOn && penEraserTool);
       return;
     }
     if (!penStroke) return;
@@ -1044,10 +1027,7 @@
   document.addEventListener('keyup', penShiftKey, true);
 
   function startPen() {
-    leaveCursorMode();
-    toolSwitching = true;
     if (commenting) stopCommenting();
-    toolSwitching = false;
     extCall('onToolStart', 'pen');
     hidePopover();
     hideTargetHighlight();
@@ -1055,51 +1035,16 @@
     penOn = true;
     btnPen.classList.add('pp-active-btn');
     penSurface.classList.remove('pp-hidden');
+    syncPenTray();
   }
 
   function stopPen() {
     if (penStroke) penFinish();
     penOn = false;
+    penEraserTool = false;
     btnPen.classList.remove('pp-active-btn');
     penSurface.classList.add('pp-hidden');
-    enterIdleTool();
-  }
-
-  // With no other tool on, the idle tool (Tune selection, see tune.js)
-  // takes over, so clicking the page inspects an element.
-  var toolSwitching = false;
-  // Cursor mode: every tool is off and the page behaves as if Agimut were not
-  // there, until a tool is picked again.
-  var cursorMode = false;
-  function enterIdleTool() {
-    if (active && !toolSwitching && !commenting && !penOn && !cursorMode) extCall('idle');
-    syncCursorBtn();
-  }
-
-  function syncCursorBtn() {
-    var on = cursorMode && !commenting && !penOn;
-    btnCursor.classList.toggle('pp-active-btn', on);
-    btnCursor.setAttribute('aria-pressed', on ? 'true' : 'false');
-  }
-
-  function leaveCursorMode() {
-    if (!cursorMode) return;
-    cursorMode = false;
-    syncCursorBtn();
-  }
-
-  function enterCursorMode() {
-    if (!active) return;
-    toolSwitching = true;
-    if (commenting) stopCommenting();
-    if (penOn) stopPen();
-    toolSwitching = false;
-    hidePopover();
-    hideTargetHighlight();
-    hideOverlay();
-    cursorMode = true;
-    extCall('onToolStart', 'cursor');
-    syncCursorBtn();
+    syncPenTray();
   }
 
   function undoLastDrawing() {
@@ -1144,21 +1089,24 @@
     if (siteDisabled || !mounted) return;
     active = true;
     clearTimeout(morphTimer);
-    toggle.classList.add('pp-hidden');
+    toggle.classList.remove('pp-toggle-in');
+    toggle.classList.add('pp-toggle-out');
 
     side.classList.remove('pp-hidden', 'pp-side-out');
-    side.classList.add('pp-side-in');
+    side.classList.add('pp-side-entering');
     layoutSide();
-    morphTimer = setTimeout(function () { side.classList.remove('pp-side-in'); }, 200);
+    // Force style flush so the CSS transition runs from the 48x48 clipped state.
+    void side.offsetWidth;
+    side.classList.remove('pp-side-entering');
+    morphTimer = setTimeout(function () {
+      toggle.classList.add('pp-hidden');
+      toggle.classList.remove('pp-toggle-out');
+    }, 180);
 
     pinLayer.classList.remove('pp-hidden');
     penSvg.classList.remove('pp-hidden');
-    cursorMode = false;
     extCall('activate');
     refreshBridge();
-    // Opens with no tool on: the page stays fully usable until a tool is picked.
-    cursorMode = true;
-    syncCursorBtn();
   }
 
   // `disableSite` = the user explicitly turned Agimut off for this domain
@@ -1167,7 +1115,6 @@
   // the toggle hidden instead of restoring it. Re-enable is via the popup.
   function deactivate(disableSite) {
     active = false;
-    cursorMode = false;
     if (disableSite) {
       siteDisabled = true;
       persistSiteDisabled();
@@ -1207,17 +1154,21 @@
 
     clearTimeout(morphTimer);
 
-    side.classList.remove('pp-side-in');
+    side.classList.remove('pp-side-entering');
     side.classList.add('pp-side-out');
+    if (!disableSite) {
+      toggle.classList.remove('pp-hidden', 'pp-toggle-out');
+      toggle.classList.add('pp-toggle-in');
+      layoutSide();
+      void toggle.offsetWidth;
+      toggle.classList.remove('pp-toggle-in');
+    }
     morphTimer = setTimeout(function () {
       side.classList.add('pp-hidden');
       side.classList.remove('pp-side-out');
-      // Keep the toggle hidden when the user disabled the whole site; only a
-      // transient collapse restores the re-open button.
       if (disableSite) toggle.classList.add('pp-hidden');
-      else toggle.classList.remove('pp-hidden');
       layoutSide();
-    }, 140);
+    }, 190);
 
     pinLayer.classList.add('pp-hidden');
     penSvg.classList.add('pp-hidden');
@@ -1225,10 +1176,7 @@
 
   /* ── comment mode ──────────────────────────────────────── */
   function startCommenting() {
-    leaveCursorMode();
-    toolSwitching = true;
     if (penOn) stopPen();
-    toolSwitching = false;
     extCall('onToolStart', 'comment');
     commenting = true;
     btnComment.classList.add('pp-active-btn');
@@ -1250,7 +1198,6 @@
     // popover is gone, so a draft can't be resumed without re-entering
     // comment mode anyway. Drop it.
     clearDraft();
-    enterIdleTool();
   }
 
   /* ── annotation count badge (#6) ───────────────────────── */
@@ -2393,6 +2340,166 @@
     return btn;
   }
 
+  // Adaptive [+] button + dropdown menu (Pick element / Add image) for the
+  // single-line -> multi-line feedback composer.
+  function createAttachMenu(editor, onChange) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pp-attach-wrap';
+
+    var trigger = document.createElement('button');
+    trigger.type = 'button';
+    trigger.className = 'pp-pop-btn pp-attach-btn';
+    trigger.title = 'Attach element or image';
+    trigger.setAttribute('aria-label', 'Attach element or image');
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.innerHTML = ico.plus;
+
+    var menu = document.createElement('div');
+    menu.className = 'pp-attach-menu';
+    menu.setAttribute('role', 'menu');
+    menu.setAttribute('aria-hidden', 'true');
+
+    var file = document.createElement('input');
+    file.type = 'file';
+    file.accept = 'image/*';
+    file.multiple = true;
+    file.hidden = true;
+    file.addEventListener('change', function () {
+      var files = Array.prototype.slice.call(file.files || []).filter(function (f) {
+        return f.type.indexOf('image/') === 0;
+      });
+      file.value = '';
+      files.forEach(function (f) { insertImageFromBlob(editor, f, onChange); });
+    });
+
+    var pickItem = document.createElement('button');
+    pickItem.type = 'button';
+    pickItem.className = 'pp-attach-item pp-ref-picker';
+    pickItem.setAttribute('role', 'menuitem');
+    pickItem.innerHTML = '<span class="pp-attach-ico">' + ico.eyedropper + '</span><span>Pick element</span>';
+
+    var imgItem = document.createElement('button');
+    imgItem.type = 'button';
+    imgItem.className = 'pp-attach-item pp-image-picker';
+    imgItem.setAttribute('role', 'menuitem');
+    imgItem.innerHTML = '<span class="pp-attach-ico">' + ico.image + '</span><span>Add image</span>';
+
+    var open = false;
+    function positionMenu() {
+      var tr = trigger.getBoundingClientRect();
+      var menuH = menu.offsetHeight || 74;
+      var spaceBelow = window.innerHeight - tr.bottom;
+      var openDown = spaceBelow >= menuH + 12 || tr.top < menuH + 12;
+      menu.style.left = Math.max(8, Math.min(tr.left, window.innerWidth - 168)) + 'px';
+      if (openDown) {
+        menu.style.top = (tr.bottom + 6) + 'px';
+        menu.style.bottom = 'auto';
+        menu.style.transformOrigin = 'top left';
+      } else {
+        menu.style.top = 'auto';
+        menu.style.bottom = (window.innerHeight - tr.top + 6) + 'px';
+        menu.style.transformOrigin = 'bottom left';
+      }
+    }
+    function setOpen(next) {
+      open = !!next;
+      if (open) positionMenu();
+      wrap.classList.toggle('pp-attach-open', open);
+      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
+      menu.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+
+    function onDocPointerDown(e) {
+      if (!open) return;
+      if (!wrap.contains(e.target)) setOpen(false);
+    }
+    document.addEventListener('pointerdown', onDocPointerDown, true);
+
+    trigger.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveEditorRange(editor);
+    });
+    trigger.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (referencePicking) {
+        stopReferencePicking();
+        setOpen(false);
+        return;
+      }
+      setOpen(!open);
+    });
+
+    pickItem.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveEditorRange(editor);
+    });
+    pickItem.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      referencePicking = !referencePicking;
+      if (referencePicking) {
+        saveEditorRange(editor);
+        referenceEditor = { editor: editor, button: trigger };
+        trigger.classList.add('pp-ref-active');
+        editor.focus();
+        hideTargetHighlight();
+        hideOverlay();
+      } else {
+        stopReferencePicking();
+      }
+    });
+
+    imgItem.addEventListener('mousedown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      saveEditorRange(editor);
+    });
+    imgItem.addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      setOpen(false);
+      saveEditorRange(editor);
+      file.click();
+    });
+
+    menu.appendChild(pickItem);
+    menu.appendChild(imgItem);
+    wrap.appendChild(trigger);
+    wrap.appendChild(menu);
+    wrap.appendChild(file);
+    return wrap;
+  }
+
+  // Switches a composer shell between 1-row ([+] input [Send]) and 2-row
+  // (input on top, [+] ... [Send] below) without moving DOM nodes so caret
+  // focus inside contenteditable never resets.
+  function syncComposerLayout(shell, editor) {
+    if (!shell || !editor) return;
+    var hasBreak = /\n/.test(editor.innerText || '') || !!editor.querySelector('br, div, p, .pp-image-chip');
+    var lineH = parseFloat(getComputedStyle(editor).lineHeight) || 20;
+    var wraps = false;
+    if (!hasBreak && editor.textContent && editor.textContent.trim().length > 0) {
+      // If currently multi-line, estimate if text fits back on one line
+      var isMulti = shell.classList.contains('pp-composer-multi');
+      if (!isMulti) {
+        wraps = editor.scrollHeight > lineH * 1.55;
+      } else {
+        // Stay multi-line while > 1 line, or if text length is too wide for 1-row slot
+        var approxSingleW = Math.max(120, shell.clientWidth - 96);
+        var range = document.createRange();
+        range.selectNodeContents(editor);
+        var rect = range.getBoundingClientRect();
+        wraps = editor.scrollHeight > lineH * 1.55 || rect.width > approxSingleW;
+      }
+    }
+    shell.classList.toggle('pp-composer-multi', hasBreak || wraps);
+  }
+
   function serializeEditor(editor) {
     pruneEditorImages(editor);
     var refs = [];
@@ -2800,14 +2907,14 @@
     newRow.appendChild(newBadgeWrap);
 
     var shell = document.createElement('div');
-    shell.className = 'pp-input-shell pp-comment-shell pp-input-shell-new';
+    shell.className = 'pp-input-shell pp-comment-shell pp-input-shell-new pp-composer';
 
     var editorRow = document.createElement('div');
     editorRow.className = 'pp-comment-editor-row pp-new-comment-editor-row';
 
     var input = createCommentEditor({
       label: 'New comment',
-      placeholder: isEdit ? 'Add another note' : 'Describe what should change',
+      placeholder: isEdit ? 'Add another note…' : 'Send feedback…',
       onChange: sync,
       comment: draft ? draft.comment || '' : '',
       references: draft ? draft.references || [] : [],
@@ -2815,38 +2922,8 @@
       images: draft ? draft.images || [] : [],
     });
     editorRow.appendChild(input);
-    shell.appendChild(editorRow);
 
-    var btnRow = document.createElement('div');
-    btnRow.className = 'pp-pop-btns';
-
-    var refBtn = document.createElement('button');
-    refBtn.className = 'pp-pop-btn pp-ref-picker';
-    refBtn.title = 'Reference element';
-    refBtn.setAttribute('aria-label', 'Reference element');
-    refBtn.innerHTML = ico.eyedropper;
-    refBtn.addEventListener('mousedown', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      saveEditorRange(input);
-    });
-    refBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      referencePicking = !referencePicking;
-      if (referencePicking) {
-        saveEditorRange(input);
-        referenceEditor = { editor: input, button: refBtn };
-        refBtn.classList.add('pp-ref-active');
-        input.focus();
-        hideTargetHighlight();
-        hideOverlay();
-      } else {
-        stopReferencePicking();
-      }
-    });
-    btnRow.appendChild(refBtn);
-    btnRow.appendChild(createImageButton(input, sync));
+    var attachMenu = createAttachMenu(input, sync);
 
     var submit = document.createElement('button');
     submit.className = 'pp-pop-btn pp-pop-submit';
@@ -2860,6 +2937,7 @@
       var on = editorHasContent(data);
       submit.classList.toggle('pp-submit-on', on);
       submit.disabled = !on;
+      syncComposerLayout(shell, input);
     }
     // Snapshot the editor to chrome.storage.local so a dev-server refresh
     // (Vite HMR, etc.) can rebuild this popover with the in-progress text.
@@ -2893,9 +2971,11 @@
       e.stopPropagation();
       commit();
     });
-    btnRow.appendChild(submit);
-    shell.appendChild(btnRow);
+    shell.appendChild(attachMenu);
+    shell.appendChild(editorRow);
+    shell.appendChild(submit);
     newRow.appendChild(shell);
+    requestAnimationFrame(function () { syncComposerLayout(shell, input); });
     newSection.appendChild(newRow);
 
     input.addEventListener('keydown', function (e) {
@@ -3074,14 +3154,14 @@
     newRow.appendChild(newBadgeWrap);
 
     var shell = document.createElement('div');
-    shell.className = 'pp-input-shell pp-comment-shell pp-input-shell-new';
+    shell.className = 'pp-input-shell pp-comment-shell pp-input-shell-new pp-composer';
 
     var editorRow = document.createElement('div');
     editorRow.className = 'pp-comment-editor-row pp-new-comment-editor-row';
 
     var input = createCommentEditor({
       label: 'New comment',
-      placeholder: 'Describe what should change on all selected items',
+      placeholder: 'Send feedback for selected items…',
       onChange: sync,
       comment: carried ? carried.comment || '' : '',
       references: carried ? carried.refs || [] : [],
@@ -3089,38 +3169,8 @@
       images: carried ? carried.images || [] : [],
     });
     editorRow.appendChild(input);
-    shell.appendChild(editorRow);
 
-    var btnRow = document.createElement('div');
-    btnRow.className = 'pp-pop-btns';
-
-    var refBtn = document.createElement('button');
-    refBtn.className = 'pp-pop-btn pp-ref-picker';
-    refBtn.title = 'Reference element';
-    refBtn.setAttribute('aria-label', 'Reference element');
-    refBtn.innerHTML = ico.eyedropper;
-    refBtn.addEventListener('mousedown', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      saveEditorRange(input);
-    });
-    refBtn.addEventListener('click', function (e) {
-      e.preventDefault();
-      e.stopPropagation();
-      referencePicking = !referencePicking;
-      if (referencePicking) {
-        saveEditorRange(input);
-        referenceEditor = { editor: input, button: refBtn };
-        refBtn.classList.add('pp-ref-active');
-        input.focus();
-        hideTargetHighlight();
-        hideOverlay();
-      } else {
-        stopReferencePicking();
-      }
-    });
-    btnRow.appendChild(refBtn);
-    btnRow.appendChild(createImageButton(input, sync));
+    var attachMenu = createAttachMenu(input, sync);
 
     var submit = document.createElement('button');
     submit.className = 'pp-pop-btn pp-pop-submit';
@@ -3134,6 +3184,7 @@
       var on = editorHasContent(data);
       submit.classList.toggle('pp-submit-on', on);
       submit.disabled = !on;
+      syncComposerLayout(shell, input);
     }
     // Persist a multi-mode draft on every keystroke. The targets list is
     // serialized via their selectors so a page reload can re-query the
@@ -3171,9 +3222,11 @@
       e.stopPropagation();
       commit();
     });
-    btnRow.appendChild(submit);
-    shell.appendChild(btnRow);
+    shell.appendChild(attachMenu);
+    shell.appendChild(editorRow);
+    shell.appendChild(submit);
     newRow.appendChild(shell);
+    requestAnimationFrame(function () { syncComposerLayout(shell, input); });
     pop.appendChild(newRow);
 
     input.addEventListener('keydown', function (e) {
@@ -3889,20 +3942,10 @@
     updateCount();
   }
 
-  /* ── menu panel toggle ─────────────────────────────────── */
-  function showMenu() {
-    if (settingsRoot.api && !popupOpen(settingsRoot)) settingsRoot.api.open();
-  }
-
-  function hideMenu() { closePopup(settingsRoot); }
-
-  function toggleMenu() {
-    if (popupOpen(settingsRoot)) hideMenu(); else showMenu();
-  }
-
-  settingsRoot.addEventListener('openchange', function (e) {
-    if (e.detail && e.detail.value) hideBarTip();
-  });
+  /* ── menu panel toggle (settings moved to extension popup) ── */
+  function showMenu() {}
+  function hideMenu() {}
+  function toggleMenu() {}
 
   /* ── keyboard navigation ────────────────────────────────── */
   var NAV_SELECTOR = 'a, button, input, select, textarea, img, video, audio, ' +
@@ -5327,7 +5370,7 @@
     if (clearAfterCopy) { copyAndClear(from); return; }
     writeExportClipboard().then(
       function () {
-        flashBtn(from, from === btnSend ? tb.send : tb.copy);
+        flashBtn(from, tb.copy);
         showToast(feedbackSummary('copied'));
       },
       function () { shakeBtn(from); }
@@ -5361,7 +5404,7 @@
     var summary = feedbackSummary('copied & cleared');
     saveUndoState();
     writeExportClipboard().then(function () {
-      flashBtn(from, from === btnSend ? tb.send : tb.copy);
+      flashBtn(from, tb.copy);
       showToast(summary);
       wipeFeedback();
     }, function () {
@@ -5395,10 +5438,12 @@
   }
 
   function syncSendState() {
-    btnSend.classList.toggle('pp-bridge-on', bridge.connected);
-    var tip = bridge.connected ? 'Send to ' + (bridge.agent || 'agent') : 'Send to agent (copies the prompt)';
-    btnSend.setAttribute('data-tip', tip);
-    btnSend.setAttribute('aria-label', tip);
+    btnCopy.classList.toggle('pp-bridge-on', bridge.connected);
+    var tip = bridge.connected
+      ? 'Copy prompt (Shift+A sends to ' + (bridge.agent || 'agent') + ')'
+      : 'Copy prompt';
+    btnCopy.setAttribute('data-tip', tip);
+    btnCopy.setAttribute('aria-label', tip);
   }
 
   function refreshBridge() {
@@ -5410,9 +5455,9 @@
   }
 
   function sendFeedback(opts) {
-    if (!hasFeedback()) { shakeBtn(btnSend); return; }
+    if (!hasFeedback()) { shakeBtn(btnCopy); return; }
     var clear = opts && opts.clear !== undefined ? opts.clear : clearAfterCopy;
-    var fallback = function () { clear ? copyAndClear(btnSend) : copyAll(btnSend); };
+    var fallback = function () { clear ? copyAndClear(btnCopy) : copyAll(btnCopy); };
     if (!bridge.connected) { fallback(); return; }
     var summary = feedbackSummary('sent to ' + (bridge.agent || 'agent'));
     bridgeCall({
@@ -5426,7 +5471,7 @@
       },
     }, function (res) {
       if (res && res.ok && res.delivered) {
-        flashBtn(btnSend, tb.send);
+        flashBtn(btnCopy, tb.copy);
         showToast(summary);
         if (clear) { saveUndoState(); wipeFeedback(); }
         return;
@@ -6301,8 +6346,6 @@
     if (e.key === 'Escape') {
       // UI SDK popups close themselves on Escape (and mark it handled).
       if (e.defaultPrevented) { resetTaps(); return; }
-      if (popupOpen(moreRoot)) { hideMore(); resetTaps(); return; }
-      if (popupOpen(settingsRoot)) { hideMenu(); resetTaps(); return; }
       if (extCall('escape')) { resetTaps(); return; }
       if (penOn) { stopPen(); resetTaps(); return; }
       if (commenting) {
@@ -6455,14 +6498,6 @@
       return;
     }
 
-    // V - cursor: no tool, the page is yours
-    if (k === 'v' && !e.shiftKey) {
-      e.preventDefault();
-      enterCursorMode();
-      resetTaps();
-      return;
-    }
-
     // C - toggle comment
     if (k === 'c') {
       e.preventDefault();
@@ -6471,18 +6506,18 @@
       return;
     }
 
-    // Shift+A - send & clear (instant)
+    // Shift+A - send to agent (falls back to copy when no agent is connected)
     if (k === 'a' && e.shiftKey) {
       e.preventDefault();
-      sendFeedback({ clear: true });
+      sendFeedback();
       resetTaps();
       return;
     }
 
-    // A - send to the agent, or copy when none is connected (#3)
+    // A - copy prompt to clipboard
     if (k === 'a') {
       e.preventDefault();
-      sendFeedback();
+      copyAll(btnCopy);
       resetTaps();
       return;
     }
@@ -6598,22 +6633,18 @@
   setInterval(function () { if (active && !document.hidden) refreshBridge(); }, 8000);
 
   /* ── toolbar wiring ────────────────────────────────────── */
-  btnCursor.addEventListener('click', function (e) { e.stopPropagation(); enterCursorMode(); });
   btnComment.addEventListener('click', function (e) { e.stopPropagation(); commenting ? stopCommenting() : startCommenting(); });
   countEl.addEventListener('click', function (e) {
     e.stopPropagation();
     var uniqueAnns = getUniqueAnnotations();
     if (uniqueAnns.length > 0) navPillTo(uniqueAnns[0]);
   });
-  btnSend.addEventListener('click', function (e) { e.stopPropagation(); sendFeedback(); });
   btnCopy.addEventListener('click', function (e) { e.stopPropagation(); copyAll(btnCopy); });
   btnDelete.addEventListener('click', function (e) {
     e.stopPropagation();
     if (undoData) undo(); else deleteAll();
   });
-  btnShortcuts.addEventListener('click', function (e) { e.stopPropagation(); });
-  btnMore.addEventListener('click', function (e) { e.stopPropagation(); });
-  btnClose.addEventListener('click', function (e) { e.stopPropagation(); deactivate(true); });
+  btnClose.addEventListener('click', function (e) { e.stopPropagation(); deactivate(false); });
   toggle.addEventListener('click', function (e) { e.stopPropagation(); activate(); });
 
   /* ── nav pill wiring ──────────────────────────────────── */
@@ -6646,21 +6677,7 @@
   navPill.addEventListener('click', function (e) { e.stopPropagation(); });
 
   /* ── menu settings wiring ─────────────────────────────── */
-  var keyNavToggle = menuPanel.querySelector('.pp-keynav-toggle');
-  var clearAfterCopyToggle = menuPanel.querySelector('.pp-clearcopy-toggle');
 
-  keyNavToggle.addEventListener('checkedchange', function (e) {
-    keyNavEnabled = !!e.detail.value;
-    safeStorageSet({ keyNavEnabled: keyNavEnabled });
-  });
-
-  clearAfterCopyToggle.addEventListener('checkedchange', function (e) {
-    clearAfterCopy = !!e.detail.value;
-    safeStorageSet({ clearAfterCopy: clearAfterCopy });
-  });
-
-  // Stop clicks inside menu from propagating (prevents toolbar close)
-  menuPanel.addEventListener('click', function (e) { e.stopPropagation(); });
 
   /* ── internal core API (tune.js) ──────────────────────── */
   // Content scripts listed after this file in manifest.json share this
@@ -6692,7 +6709,6 @@
           el: side,
           head: sideHead,
           title: side.querySelector('.pp-side-title'),
-          sub: side.querySelector('.pp-side-sub'),
           actions: side.querySelector('.pp-side-actions'),
           body: sideBody,
           empty: side.querySelector('.pp-side-empty'),
@@ -6700,7 +6716,6 @@
         isPenOn: function () { return penOn; },
         expandSide: function () { if (sideCollapsed) setSideCollapsed(false); },
         sendFeedback: function () { sendFeedback(); },
-        leaveCursor: leaveCursorMode,
         ext: function (message, done, ms) { bridgeCall(message, done, ms || 15000); },
         agentName: function () { return bridge.connected ? (bridge.agent || 'agent') : ''; },
         tbIcon: tb,
@@ -6713,6 +6728,8 @@
         theme: function () { return uiTheme; },
         stopCommenting: function () { if (commenting) stopCommenting(); },
         stopPen: function () { if (penOn) stopPen(); },
+        notifyToolStart: function (name) { extCall('onToolStart', name); },
+        notifyToolStart: function (name) { extCall('onToolStart', name); },
         hidePopover: hidePopover,
         hideTargetHighlight: hideTargetHighlight,
         hideMenu: hideMenu,
@@ -6769,27 +6786,10 @@
       btn.innerHTML = opts.icon || '';
       btn.type = 'button';
       btn.addEventListener('click', function (e) { e.stopPropagation(); if (opts.onClick) opts.onClick(e); });
-      var wrap = document.createElement('ui-toolbar-button');
-      wrap.appendChild(btn);
-      bar.insertBefore(wrap, btnDelete.closest('ui-toolbar-button') || btnDelete);
-      syncToolbarItems();
+      // Plugins live in the extension popup instead of cluttering the toolbar.
       return btn;
     },
     addShortcut: function (label, keys, handler) {
-      var section = menuPanel.querySelectorAll('.pp-menu-section')[1];
-      if (section) {
-        var row = document.createElement('div');
-        row.className = 'pp-sc-row';
-        row.innerHTML = '<span class="pp-sc-label"></span><div class="pp-sc-keys"></div>';
-        row.firstChild.textContent = label;
-        keys.forEach(function (key) {
-          var kbd = document.createElement('kbd');
-          kbd.className = 'pp-key';
-          kbd.textContent = key;
-          row.lastChild.appendChild(kbd);
-        });
-        section.appendChild(row);
-      }
       if (handler) pluginKeys.push(handler);
     },
     storageGet: safeStorageGet,
@@ -6821,11 +6821,10 @@
     } catch (e) { /* dynamic import unavailable */ }
   });
 
-  safeStorageGet(['keyNavEnabled', 'clearAfterCopy', 'theme', 'toolbarPosition', 'agimutSidebar'], function (data) {
+  safeStorageGet(['keyNavEnabled', 'clearAfterCopy', 'theme', 'accentColor', 'toolbarPosition', 'agimutSidebar'], function (data) {
+    applyAccent(data.accentColor);
     keyNavEnabled = data.keyNavEnabled !== undefined ? !!data.keyNavEnabled : true;
-    keyNavToggle.checked = keyNavEnabled;
     clearAfterCopy = !!data.clearAfterCopy;
-    clearAfterCopyToggle.checked = clearAfterCopy;
     applyTheme(data.theme);
     applyToolbarPosition(data.toolbarPosition);
     loadSidebarState(data.agimutSidebar);
@@ -6871,7 +6870,6 @@
   function showBarTip(btn) {
     if (!btn.isConnected || !tipRoot.api || !fillBarTip(btn)) return;
     // Not over an open menu / popover of our own.
-    if (popupOpen(moreRoot) || popupOpen(settingsRoot)) return;
     barTipFor = btn;
     try { tipRoot.api.open({ anchor: btn }); } catch (err) { /* */ }
   }
@@ -7049,6 +7047,9 @@
     }
     if (msg.type === 'agimut-settings') {
       if (msg.theme) applyTheme(msg.theme);
+      if (msg.accentColor) applyAccent(msg.accentColor);
+      if (msg.keyNavEnabled !== undefined) keyNavEnabled = !!msg.keyNavEnabled;
+      if (msg.clearAfterCopy !== undefined) clearAfterCopy = !!msg.clearAfterCopy;
       if (msg.toolbarPosition) {
         sidePos.offset = SIDE_INSET;
         applyToolbarPosition(msg.toolbarPosition);

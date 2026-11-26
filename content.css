@@ -1,7 +1,7 @@
 #pinpoint-root {
-  --pp-accent: #e85102;
-  --pp-accent-soft: rgba(232, 81, 2, 0.14);
-  --pp-accent-border: rgba(232, 81, 2, 0.42);
+  --pp-accent: #f57a00;
+  --pp-accent-soft: color-mix(in srgb, var(--pp-accent) 14%, transparent);
+  --pp-accent-border: color-mix(in srgb, var(--pp-accent) 42%, transparent);
   --pp-bg: #0a0a0a;
   --pp-bg-strong: #161616;
   --pp-bg-soft: rgba(255, 255, 255, 0.05);
@@ -15,12 +15,12 @@
   --pp-badge-border: var(--pp-accent);
   --pp-shadow: 0 18px 42px rgba(0, 0, 0, 0.24);
   --pp-shadow-soft: 0 10px 26px rgba(0, 0, 0, 0.16);
-  --pp-radius-outer: 18px;
-  --pp-radius-inner: 10px;
-  --pp-shell-pad: 6px;
-  --pp-popover-pad: 10px;
-  --pp-control-radius: calc(var(--pp-radius-inner) - var(--pp-shell-pad));
-  --pp-button-size: 38px;
+  --pp-radius-outer: 16px;
+  --pp-radius-inner: 8px;
+  --pp-shell-pad: 8px;
+  --pp-popover-pad: 12px;
+  --pp-control-radius: 4px;
+  --pp-button-size: 36px;
   --pp-toolbar-size: calc(var(--pp-button-size) + (var(--pp-shell-pad) * 2) + 2px);
   --pp-blur: blur(18px);
   --pp-duration: 140ms;
@@ -30,6 +30,25 @@
   --pp-blur-amount-sm: 4px;
   --pp-scrollbar-thumb: rgba(255, 255, 255, 0.22);
   --pp-scrollbar-thumb-hover: rgba(255, 255, 255, 0.36);
+  /* Typography system (16px root scale in px so host root font-size never shrinks UI) */
+  --pp-font-display: "Agimut Inter Display", "Inter Display", "Inter", sans-serif;
+  --pp-font-sans: "Agimut Inter", "Inter Variable", "Inter", sans-serif;
+  --pp-font-mono: "Agimut Obel Mono", "Obel Mono", monospace;
+  --pp-ot-inter: "case", "zero", "calt", "ss01", "ss07", "ss08", "cv05", "cv06", "cv08", "cv10", "kern";
+  --pp-ot-display: "case", "zero", "calt", "ss01", "ss07", "ss08", "cv05", "cv06", "cv08", "cv10", "cv12", "cv13", "tnum", "lnum", "kern";
+  --pp-ot-inter-tnum: "case", "zero", "calt", "ss01", "ss07", "ss08", "cv05", "cv06", "cv08", "cv10", "tnum", "lnum", "kern";
+  --pp-ot-mono: "ss01";
+  --pp-type-headline-size: 16px;
+  --pp-type-headline-lh: 22px;
+  --pp-type-headline-ls: -0.01em;
+  --pp-type-body-size: 14px;
+  --pp-type-body-lh: 20px;
+  --pp-type-body-ls: 0;
+  --pp-type-caption-size: 12px;
+  --pp-type-caption-lh: 16px;
+  --pp-type-caption-ls: 0;
+  --pp-weight-regular: 450;
+  --pp-weight-strong: 600;
   position: fixed;
   top: 0;
   left: 0;
@@ -41,9 +60,9 @@
 }
 
 #pinpoint-root[data-theme="light"] {
-  --pp-accent: #e85102;
-  --pp-accent-soft: rgba(232, 81, 2, 0.12);
-  --pp-accent-border: rgba(232, 81, 2, 0.32);
+  --pp-accent: #f57a00;
+  --pp-accent-soft: color-mix(in srgb, var(--pp-accent) 12%, transparent);
+  --pp-accent-border: color-mix(in srgb, var(--pp-accent) 32%, transparent);
   --pp-bg: #f7f2eb;
   --pp-bg-strong: #fffbf6;
   --pp-bg-soft: rgba(24, 18, 14, 0.04);
@@ -70,11 +89,20 @@
   padding: 0;
   /* !important keeps the host page's CSS (especially form-element resets and
      anything tagged !important) from reaching in and re-skinning our UI. */
-  font-family: "Geist", "Segoe UI", sans-serif !important;
-  line-height: 1.4;
+  font-family: var(--pp-font-sans) !important;
+  font-weight: var(--pp-weight-regular);
+  font-feature-settings: var(--pp-ot-inter);
+  line-height: var(--pp-type-body-lh);
   color: var(--pp-text);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Icons inherit their control's color token (--pp-text-soft / --pp-text-dim /
+   --pp-text / --pp-accent) instead of the universal reset's --pp-text. */
+#pinpoint-root svg,
+#pinpoint-root svg * {
+  color: inherit;
 }
 
 html.pp-commenting,
@@ -154,32 +182,32 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-target-highlight {
-  background: rgba(232, 81, 2, 0.08);
-  border: 1px solid rgba(232, 81, 2, 0.26);
+  background: color-mix(in srgb, var(--pp-accent) 8%, transparent);
+  border: 1px solid color-mix(in srgb, var(--pp-accent) 26%, transparent);
   box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 #pinpoint-root .pp-target-highlight-text {
-  background: rgba(232, 81, 2, 0.14);
+  background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
 }
 
 /* Locked variant - a target that's part of a pending multi-select batch.
    Stronger accent and a dashed inner edge so it reads as "held" instead of
    merely "hovered" alongside the selection overlay. */
 #pinpoint-root .pp-target-highlight-locked {
-  background: rgba(232, 81, 2, 0.14);
+  background: color-mix(in srgb, var(--pp-accent) 14%, transparent);
   border: 1px solid var(--pp-accent);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.06),
-    0 0 0 2px rgba(232, 81, 2, 0.18);
+    0 0 0 2px color-mix(in srgb, var(--pp-accent) 18%, transparent);
 }
 
 #pinpoint-root .pp-target-highlight-locked::after {
   content: "";
   position: absolute;
   inset: 3px;
-  border-radius: 5px;
-  border: 1px dashed rgba(232, 81, 2, 0.55);
+  border-radius: 4px;
+  border: 1px dashed color-mix(in srgb, var(--pp-accent) 55%, transparent);
   pointer-events: none;
 }
 
@@ -188,9 +216,9 @@ html.pp-commenting body * {
   background: var(--pp-bg);
   border: 1px solid var(--pp-border);
   color: var(--pp-text-dim);
-  padding: 6px 12px;
+  padding: 8px 12px;
   border-radius: 12px;
-  font-size: 11.5px;
+  font-size: var(--pp-type-caption-size);
   white-space: nowrap;
   max-width: 280px;
   overflow: hidden;
@@ -220,9 +248,9 @@ html.pp-commenting body * {
   color: var(--pp-text);
   padding: 8px 12px;
   border-radius: 12px;
-  font-size: 12.5px;
+  font-size: var(--pp-type-caption-size);
   line-height: 1.4;
-  font-weight: 500;
+  font-weight: var(--pp-weight-regular);
   max-width: 260px;
   pointer-events: none;
   z-index: 2147483647 !important;
@@ -248,93 +276,98 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-pin {
   position: fixed;
-  width: 28px;
-  height: 28px;
-  border-radius: 10px;
-  background: var(--pp-accent);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  color: #fff;
-  font-size: 11px;
-  font-weight: 700;
   display: flex;
+  flex-direction: row;
   align-items: center;
   justify-content: center;
+  isolation: isolate;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px 99px 99px 0px;
+  background: #2a2a2d;
+  color: #ffffff;
+  font-family: var(--pp-font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  font-feature-settings: "tnum" on, "lnum" on;
   pointer-events: auto;
-  box-shadow: 0 12px 20px rgba(232, 81, 2, 0.18);
+  box-shadow: 0px 0px 0px 1px rgba(255, 255, 255, 0.14), 0px 2px 6px rgba(0, 0, 0, 0.45);
   transition-property: transform, background, border-color, box-shadow, filter;
   transition-duration: var(--pp-duration), var(--pp-duration), var(--pp-duration), var(--pp-duration), var(--pp-blur-duration);
   transition-timing-function: var(--pp-ease);
   user-select: none;
 }
 
-/* Number / icon swap on hover. Both children stack absolutely so the pin
-   stays the same size; opacity + blur fade in lockstep on the same curve
-   for a single smooth morph instead of two staggered transitions. The
-   incoming icon waits a beat behind the outgoing number so they don't
-   collide at mid-opacity. */
-#pinpoint-root .pp-pin .pp-pin-num,
-#pinpoint-root .pp-pin .pp-pin-icon {
+#pinpoint-root .pp-pin::before {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  width: 24.24px;
+  height: 24.24px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--pp-accent);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  z-index: 0;
+  pointer-events: none;
+}
+
+#pinpoint-root[data-theme="light"] .pp-pin {
+  background: #ffffff;
+  box-shadow: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 1px 2px rgba(0, 0, 0, 0.08), 0px 3px 6px rgba(0, 0, 0, 0.08);
+}
+
+#pinpoint-root[data-theme="light"] .pp-pin::before {
+  background: var(--pp-accent);
+  border: 1px solid rgba(255, 255, 255, 0.45);
+}
+
+/* Always show the annotation number inside the pin (no icon swap on hover). */
+#pinpoint-root .pp-pin .pp-pin-num {
   position: absolute;
   inset: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
-  line-height: 1;
-  transition: opacity 220ms cubic-bezier(0.32, 0.72, 0, 1),
-              filter 220ms cubic-bezier(0.32, 0.72, 0, 1);
-  will-change: opacity, filter;
+  color: #ffffff;
+  font-family: var(--pp-font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 15px;
+  font-feature-settings: "tnum" on, "lnum" on;
 }
 
 #pinpoint-root .pp-pin .pp-pin-icon {
-  opacity: 0;
-  filter: blur(var(--pp-blur-amount-sm));
-  transition-delay: 0ms, 0ms;
-}
-
-#pinpoint-root .pp-pin:hover .pp-pin-num,
-#pinpoint-root .pp-pin:focus-visible .pp-pin-num {
-  opacity: 0;
-  filter: blur(var(--pp-blur-amount-sm));
-}
-
-#pinpoint-root .pp-pin:hover .pp-pin-icon,
-#pinpoint-root .pp-pin:focus-visible .pp-pin-icon {
-  opacity: 1;
-  filter: blur(0);
-  transition-delay: 60ms, 60ms;
+  display: none;
 }
 
 #pinpoint-root .pp-pin:hover {
   transform: translateY(-1px);
-  box-shadow: 0 16px 24px rgba(232, 81, 2, 0.22);
 }
 
-#pinpoint-root .pp-pin.pp-pin-light,
-#pinpoint-root .pp-pin.pp-pin-alt {
-  box-shadow: 0 12px 20px rgba(24, 22, 20, 0.16);
+#pinpoint-root .pp-pin.pp-pin-sm .pp-pin-num {
+  font-size: 11px;
 }
 
-#pinpoint-root .pp-pin.pp-pin-sm {
+#pinpoint-root .pp-pin.pp-pin-xs .pp-pin-num {
   font-size: 10px;
 }
 
-#pinpoint-root .pp-pin.pp-pin-xs {
-  width: 30px;
-  height: 30px;
-  font-size: 9px;
-}
-
-#pinpoint-root .pp-pin.pp-pin-orphaned {
+#pinpoint-root .pp-pin.pp-pin-orphaned::before {
   background: #524e49;
-  border-color: rgba(255, 255, 255, 0.1);
-  box-shadow: 0 10px 18px rgba(0, 0, 0, 0.16);
 }
 
 #pinpoint-root .pp-bar {
   position: fixed;
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   padding: var(--pp-shell-pad);
   border: 1px solid var(--pp-border);
   border-radius: var(--pp-radius-outer);
@@ -390,16 +423,27 @@ html.pp-commenting body * {
   transform: scale(0.96);
 }
 
-/* Toolbar "on" state is neutral: a lifted chip, no accent fill. */
+/* Toolbar "on" state: solid inverted rounded chip (white in dark mode, dark in light mode). */
 #pinpoint-root .pp-bar-btn.pp-active-btn {
-  background: color-mix(in srgb, var(--pp-text) 15%, transparent);
-  color: var(--pp-text) !important;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-text) 10%, transparent);
+  background: #ffffff;
+  color: #0a0a0a !important;
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.24);
 }
 
 #pinpoint-root .pp-bar-btn.pp-active-btn svg,
 #pinpoint-root .pp-bar-btn.pp-active-btn svg * {
-  color: var(--pp-text) !important;
+  color: #0a0a0a !important;
+}
+
+#pinpoint-root[data-theme="light"] .pp-bar-btn.pp-active-btn {
+  background: #171717;
+  color: #ffffff !important;
+}
+
+#pinpoint-root[data-theme="light"] .pp-bar-btn.pp-active-btn svg,
+#pinpoint-root[data-theme="light"] .pp-bar-btn.pp-active-btn svg * {
+  color: #ffffff !important;
 }
 
 #pinpoint-root .pp-pop-submit.pp-submit-on {
@@ -452,13 +496,16 @@ html.pp-commenting body * {
 #pinpoint-root .pp-bar-sep {
   width: 1px;
   height: 18px;
-  margin: 0 2px;
+  margin: 0 4px;
   background: var(--pp-border);
   flex-shrink: 0;
 }
 
 #pinpoint-root .pp-send-wrap {
   position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   display: flex;
   flex: 0 0 auto;
 }
@@ -471,15 +518,18 @@ html.pp-commenting body * {
   position: absolute;
   top: 1px;
   right: -1px;
-  min-width: 15px;
-  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 16px;
+  height: 16px;
   padding: 0 4px;
-  border-radius: 8px;
+  border-radius: 999px;
   background: var(--pp-text);
   color: var(--pp-bg-strong, var(--pp-bg));
-  font-size: 9.5px;
-  font-weight: 700;
-  line-height: 15px;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
   text-align: center;
   cursor: pointer;
   font-variant-numeric: tabular-nums;
@@ -487,7 +537,7 @@ html.pp-commenting body * {
 }
 
 /* Agent bridge connected: a small green dot on Send. */
-#pinpoint-root .pp-btn-send.pp-bridge-on::after {
+#pinpoint-root .pp-btn-copy.pp-bridge-on::after {
   content: "";
   position: absolute;
   right: 6px;
@@ -501,10 +551,10 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-toggle {
   position: fixed;
-  width: var(--pp-toolbar-size);
-  height: var(--pp-toolbar-size);
+  width: 48px;
+  height: 48px;
   border: 1px solid var(--pp-border);
-  border-radius: var(--pp-radius-outer);
+  border-radius: 16px;
   background: var(--pp-bg);
   display: flex;
   align-items: center;
@@ -513,30 +563,77 @@ html.pp-commenting body * {
   box-shadow: var(--pp-shadow);
   pointer-events: auto;
   overflow: visible;
+  opacity: 1;
+  transform: scale(1);
+  transform-origin: center;
+  transition: opacity 180ms cubic-bezier(0.23, 1, 0.32, 1), transform 200ms cubic-bezier(0.23, 1, 0.32, 1), color 140ms ease;
 }
 
-#pinpoint-root .pp-toggle:hover {
-  color: var(--pp-accent);
-  background: var(--pp-bg);
+#pinpoint-root .pp-toggle.pp-toggle-out,
+#pinpoint-root .pp-toggle.pp-toggle-in {
+  opacity: 0;
+  transform: scale(0.92);
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  #pinpoint-root .pp-toggle:hover {
+    color: var(--pp-accent);
+    background: var(--pp-bg);
+  }
+}
+
+#pinpoint-root .pp-toggle:active {
+  transform: scale(0.96);
 }
 
 #pinpoint-root .pp-toggle-badge {
   position: absolute;
-  top: -5px;
-  right: -5px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  border-radius: 9px;
-  background: var(--pp-accent);
-  color: #fff;
-  font-size: 10px;
-  font-weight: 700;
+  top: -6px;
+  right: -6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10px 16px rgba(232, 81, 2, 0.2);
-  font-variant-numeric: tabular-nums;
+  isolation: isolate;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 99px 99px 99px 0px;
+  background: #2a2a2d;
+  color: #ffffff;
+  font-family: var(--pp-font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1;
+  font-feature-settings: "tnum" on, "lnum" on;
+  box-shadow: 0px 0px 0px 1px rgba(255, 255, 255, 0.14), 0px 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+#pinpoint-root .pp-toggle-badge::before {
+  content: '';
+  box-sizing: border-box;
+  position: absolute;
+  width: 17.6px;
+  height: 17.6px;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: var(--pp-accent);
+  border: 1px solid rgba(0, 0, 0, 0.25);
+  z-index: -1;
+  pointer-events: none;
+}
+
+#pinpoint-root[data-theme="light"] .pp-toggle-badge {
+  background: #ffffff;
+  box-shadow: 0px 0px 0px 1px rgba(0, 0, 0, 0.08), 0px 1px 2px rgba(0, 0, 0, 0.08), 0px 3px 6px rgba(0, 0, 0, 0.08);
+}
+
+#pinpoint-root[data-theme="light"] .pp-toggle-badge::before {
+  background: var(--pp-accent);
+  border: 1px solid rgba(255, 255, 255, 0.45);
 }
 
 @keyframes pp-badge-pop {
@@ -567,12 +664,16 @@ html.pp-commenting body * {
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: var(--pp-popover-pad);
+  /* The header's 28px buttons carry ~7px of air above their icons, so the
+     top padding drops by that much: icon ink ends up as far from the top
+     edge as the composer's border is from the bottom edge. */
+  padding-top: calc(var(--pp-popover-pad) - 6px);
   border-radius: calc(var(--pp-radius-inner) + var(--pp-popover-pad));
   z-index: 2147483646 !important;
   pointer-events: auto;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   animation: pp-pop-in var(--pp-duration) var(--pp-ease);
   background: var(--pp-bg);
 }
@@ -596,25 +697,25 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pop-quote {
   display: grid;
   grid-template-columns: 3px minmax(0, 1fr) auto;
-  gap: 10px;
+  gap: 12px;
   align-items: start;
-  padding: 10px 12px;
-  border: 1px solid rgba(232, 81, 2, 0.2);
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--pp-accent) 20%, transparent);
   border-radius: var(--pp-radius-inner);
-  background: rgba(232, 81, 2, 0.13);
+  background: color-mix(in srgb, var(--pp-accent) 13%, transparent);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
 }
 
 #pinpoint-root .pp-pop-quote.pp-pop-quote-single {
   align-items: center;
   min-height: 0;
-  padding-top: 6px;
-  padding-bottom: 6px;
+  padding-top: 8px;
+  padding-bottom: 8px;
 }
 
 #pinpoint-root[data-theme="light"] .pp-pop-quote {
-  background: rgba(232, 81, 2, 0.09);
-  border-color: rgba(232, 81, 2, 0.18);
+  background: color-mix(in srgb, var(--pp-accent) 9%, transparent);
+  border-color: color-mix(in srgb, var(--pp-accent) 18%, transparent);
 }
 
 #pinpoint-root .pp-pop-quote-rail {
@@ -632,7 +733,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pop-quote-text {
   min-width: 0;
   color: var(--pp-text);
-  font-size: 13px;
+  font-size: var(--pp-type-body-size);
   line-height: 1.42;
   letter-spacing: -0.01em;
   word-break: break-word;
@@ -643,8 +744,8 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-pop-quote-mark {
-  color: rgba(232, 81, 2, 0.84);
-  font-size: 20px;
+  color: color-mix(in srgb, var(--pp-accent) 84%, transparent);
+  font-size: var(--pp-type-body-size);
   line-height: 1;
   padding-top: 1px;
 }
@@ -661,13 +762,13 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pop-multi-header {
   display: grid;
   gap: 8px;
-  padding: 2px 2px 4px;
+  padding: 4px;
 }
 
 #pinpoint-root .pp-pop-multi-title {
   color: var(--pp-text);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
   letter-spacing: -0.01em;
 }
 
@@ -688,7 +789,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pop-multi-chips::-webkit-scrollbar-track { background: transparent; }
 #pinpoint-root .pp-pop-multi-chips::-webkit-scrollbar-thumb {
   background: var(--pp-scrollbar-thumb);
-  border-radius: 3px;
+  border-radius: 4px;
 }
 #pinpoint-root .pp-pop-multi-chips::-webkit-scrollbar-thumb:hover {
   background: var(--pp-scrollbar-thumb-hover);
@@ -701,18 +802,18 @@ html.pp-commenting body * {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   max-width: 100%;
   min-height: 24px;
-  margin: 3px 2px;
-  padding: 2px 4px 2px 9px;
-  border-radius: 7px;
+  margin: 4px;
+  padding: 4px 4px 4px 8px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.11);
   color: rgba(255, 255, 255, 0.88);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  font-size: 12px;
+  font-size: var(--pp-type-caption-size);
   line-height: 1.2;
 }
 
@@ -742,7 +843,7 @@ html.pp-commenting body * {
   border-radius: 999px;
   background: transparent;
   color: inherit;
-  font-size: 13px;
+  font-size: var(--pp-type-body-size);
   line-height: 1;
   opacity: 0.55;
   cursor: pointer !important;
@@ -791,20 +892,29 @@ html.pp-commenting body * {
   gap: 4px;
 }
 
+/* Popover header annotation number: plain contrast-checked orange numeral, no frame or border. */
 #pinpoint-root .pp-comment-badge {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  min-width: 22px;
+  justify-content: flex-start;
+  min-width: 16px;
   height: 22px;
-  padding: 0 6px;
-  border-radius: 8px;
-  border: 1px solid var(--pp-badge-border);
-  background: var(--pp-badge-bg);
-  color: var(--pp-badge-text);
-  font-size: 10px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pp-accent);
+  font-family: var(--pp-font-sans);
+  font-size: 13px;
   font-weight: 700;
-  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  font-feature-settings: "tnum" on, "lnum" on;
+  flex-shrink: 0;
+}
+
+#pinpoint-root[data-theme="light"] .pp-comment-badge {
+  color: color-mix(in srgb, var(--pp-accent) 82%, #000);
 }
 
 #pinpoint-root .pp-input-shell {
@@ -823,7 +933,7 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-input-shell:focus-within {
   border-color: var(--pp-accent-border);
-  box-shadow: inset 0 0 0 1px rgba(232, 81, 2, 0.18);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-accent) 18%, transparent);
   background: rgba(255, 255, 255, 0.06);
 }
 
@@ -842,8 +952,147 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-comment-shell {
   padding: 0;
-  overflow: hidden;
+  overflow: visible;
   min-width: 0;
+}
+
+/* Adaptive feedback composer:
+   1-row default: [ + ] [ input... ] [ Send ]
+   2-row (.pp-composer-multi): text on top, [ + ] ... [ Send ] space-between below */
+#pinpoint-root .pp-composer {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px;
+}
+
+#pinpoint-root .pp-composer .pp-new-comment-editor-row {
+  flex: 1 1 0%;
+  min-width: 0;
+  padding: 0;
+}
+
+#pinpoint-root .pp-composer .pp-pop-editor {
+  min-height: 24px;
+  padding: 2px 2px;
+  line-height: 1.45;
+}
+
+#pinpoint-root .pp-composer .pp-pop-submit {
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+}
+
+#pinpoint-root .pp-composer.pp-composer-multi {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 6px;
+  padding: 8px 8px 6px;
+}
+
+#pinpoint-root .pp-composer.pp-composer-multi .pp-new-comment-editor-row {
+  order: -1;
+  flex: 1 0 100%;
+  width: 100%;
+  padding: 0 2px;
+}
+
+#pinpoint-root .pp-composer.pp-composer-multi .pp-attach-wrap {
+  order: 1;
+  margin-right: auto;
+}
+
+#pinpoint-root .pp-composer.pp-composer-multi .pp-pop-submit {
+  order: 2;
+}
+
+/* [+] attach trigger & dropdown menu */
+#pinpoint-root .pp-attach-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-attach-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  color: var(--pp-text-dim);
+}
+
+#pinpoint-root .pp-attach-wrap.pp-attach-open .pp-attach-btn,
+#pinpoint-root .pp-attach-btn.pp-ref-active {
+  background: var(--pp-hover-bg);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-attach-menu {
+  position: fixed;
+  z-index: 2147483647 !important;
+  min-width: 156px;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--pp-border-strong);
+  background: var(--pp-bg);
+  box-shadow: var(--pp-shadow);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(4px) scale(0.95);
+  transform-origin: bottom left;
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s linear 160ms;
+}
+
+#pinpoint-root .pp-attach-wrap.pp-attach-open .pp-attach-menu {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scale(1);
+  transition:
+    opacity 150ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 160ms cubic-bezier(0.23, 1, 0.32, 1),
+    visibility 0s linear 0s;
+}
+
+#pinpoint-root .pp-attach-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-text);
+  font-family: var(--pp-font-sans);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer !important;
+  transition: background 120ms ease;
+}
+
+#pinpoint-root .pp-attach-item:hover {
+  background: var(--pp-hover-bg);
+}
+
+#pinpoint-root .pp-attach-ico {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--pp-text-dim);
 }
 
 /* Header row holding the badge on the left and per-annotation actions on the
@@ -855,7 +1104,7 @@ html.pp-commenting body * {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 4px 0;
+  padding: 0;
   position: sticky;
   top: 0;
   z-index: 2 !important;
@@ -894,7 +1143,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-comment-header-actions {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   margin-left: auto;
 }
 
@@ -914,11 +1163,11 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-comment-editor-row {
-  padding: 5px 8px;
+  padding: 4px 8px;
 }
 
 #pinpoint-root .pp-new-comment-editor-row {
-  padding: 5px 8px;
+  padding: 4px 8px;
 }
 
 #pinpoint-root .pp-comment-control-row {
@@ -926,7 +1175,7 @@ html.pp-commenting body * {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 6px;
+  padding: 8px;
   border-top: 1px solid var(--pp-border);
 }
 
@@ -938,7 +1187,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-new-comment {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 8px;
   padding-top: 0;
 }
 
@@ -946,7 +1195,12 @@ html.pp-commenting body * {
    breathing room - the popover's own gap + the card's bottom padding already
    provide most of the separation. */
 #pinpoint-root .pp-comment-card + .pp-new-comment {
-  padding-top: 2px;
+  padding-top: 0;
+}
+
+/* Last note sits 8px (the popover gap) above the composer, no extra padding. */
+#pinpoint-root .pp-comment-card {
+  padding-bottom: 0;
 }
 
 #pinpoint-root .pp-pop-input {
@@ -956,10 +1210,10 @@ html.pp-commenting body * {
   background: transparent;
   resize: vertical;
   outline: none;
-  font-size: 14px;
+  font-size: var(--pp-type-body-size);
   line-height: 1.5;
   color: var(--pp-text);
-  padding: 4px 7px;
+  padding: 4px 8px;
 }
 
 #pinpoint-root .pp-pop-editor {
@@ -968,10 +1222,10 @@ html.pp-commenting body * {
   max-height: 180px;
   overflow-y: auto;
   outline: none;
-  font-size: 14px;
+  font-size: var(--pp-type-body-size);
   line-height: 1.5;
   color: var(--pp-text);
-  padding: 4px 7px;
+  padding: 4px 8px;
   white-space: pre-wrap;
   word-break: break-word;
   text-wrap: pretty;
@@ -980,13 +1234,13 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-comment-card .pp-pop-input {
   min-height: 30px;
-  font-size: 13px;
+  font-size: var(--pp-type-body-size);
 }
 
 #pinpoint-root .pp-comment-card .pp-pop-editor {
   min-height: 30px;
-  font-size: 13px;
-  padding: 3px 4px 4px 0;
+  font-size: var(--pp-type-body-size);
+  padding: 4px 4px 4px 0;
 }
 
 #pinpoint-root .pp-pop-input::placeholder {
@@ -1002,8 +1256,8 @@ html.pp-commenting body * {
 #pinpoint-root .pp-pop-btns {
   display: flex;
   justify-content: space-between;
-  gap: 6px;
-  padding: 6px;
+  gap: 8px;
+  padding: 8px;
   border-top: 1px solid var(--pp-border);
 }
 
@@ -1041,15 +1295,15 @@ html.pp-commenting body * {
   align-items: center;
   max-width: 100%;
   min-height: 24px;
-  margin: 3px 2px;
-  padding: 2px 9px;
-  border-radius: 7px;
+  margin: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.11);
   color: rgba(255, 255, 255, 0.88);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.16),
     inset 0 1px 0 rgba(255, 255, 255, 0.07);
-  font-size: 12px;
+  font-size: var(--pp-type-caption-size);
   line-height: 1.2;
   vertical-align: baseline;
   cursor: default;
@@ -1083,9 +1337,9 @@ html.pp-commenting body * {
   display: inline-flex;
   align-items: flex-start;
   max-width: 100%;
-  margin: 6px 2px;
+  margin: 8px 4px;
   padding: 0;
-  border-radius: 10px;
+  border-radius: 8px;
   overflow: hidden;
   vertical-align: middle;
   background: rgba(255, 255, 255, 0.06);
@@ -1115,7 +1369,7 @@ html.pp-commenting body * {
   width: 22px;
   height: 22px;
   border: 0;
-  border-radius: 7px;
+  border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -1135,7 +1389,7 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-image-chip-remove:hover {
-  background: rgba(232, 81, 2, 0.92);
+  background: color-mix(in srgb, var(--pp-accent) 92%, transparent);
 }
 
 #pinpoint-root .pp-image-chip-remove svg {
@@ -1144,8 +1398,8 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-pop-editor.pp-editor-drop {
-  box-shadow: inset 0 0 0 1px rgba(232, 81, 2, 0.55);
-  background: rgba(232, 81, 2, 0.08);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pp-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--pp-accent) 8%, transparent);
 }
 
 /* Neutralize host-page focus styling (outlines/rings) leaking onto the
@@ -1208,7 +1462,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-nav-pill {
   position: fixed;
   border: 1px solid var(--pp-border);
-  border-radius: 14px;
+  border-radius: 12px;
   background: var(--pp-bg);
   box-shadow: var(--pp-shadow-soft);
 }
@@ -1216,14 +1470,14 @@ html.pp-commenting body * {
 #pinpoint-root .pp-bar-tip {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   /* Right padding matches the vertical padding so the trailing key cap has
      equal breathing room on top/right/bottom - the cap looks centered in
      its end of the pill instead of floating. Left keeps a bit more room
      so the label doesn't crowd the rounded edge. */
   padding: 8px 8px 8px 12px;
   /* outer (18) = inner .pp-key (10) + vertical padding (8) */
-  border-radius: 18px;
+  border-radius: 16px;
   white-space: nowrap;
   pointer-events: none;
   z-index: 2147483647 !important;
@@ -1242,8 +1496,9 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-bar-tip-label {
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
 }
 
 #pinpoint-root .pp-bar-tip-keys,
@@ -1256,7 +1511,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-key {
   min-width: 30px;
   height: 30px;
-  padding: 0 10px;
+  padding: 0 12px;
   /* Keycap radius/fill mirror the toolbar button hover state so the menu's
      shortcut chips and the bar's icon buttons read as the same component. */
   border-radius: var(--pp-radius-inner);
@@ -1268,8 +1523,8 @@ html.pp-commenting body * {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
   color: var(--pp-text);
   line-height: 1;
   white-space: nowrap;
@@ -1281,7 +1536,7 @@ html.pp-commenting body * {
   width: min(280px, calc(100vw - 24px));
   max-height: min(calc(100vh - 28px), var(--available-height, 100vh));
   /* Concentric with the key caps: outer radius - padding = --pp-radius-inner. */
-  padding: max(2px, calc(var(--pp-radius-outer) - var(--pp-radius-inner)));
+  padding: var(--pp-shell-pad);
   border-radius: var(--pp-radius-outer);
   z-index: 2147483647 !important;
   pointer-events: auto;
@@ -1292,7 +1547,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-menu-section {
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 12px;
 }
 
 #pinpoint-root .pp-menu-divider {
@@ -1311,7 +1566,8 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-menu-label,
 #pinpoint-root .pp-sc-label {
-  font-size: 13px;
+  font-size: var(--pp-type-body-size);
+  line-height: 1;
   color: var(--pp-text);
   min-width: 0;
 }
@@ -1382,8 +1638,8 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-sc-title {
   color: var(--pp-text-soft);
-  font-size: 12px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
   text-transform: none;
   letter-spacing: -0.01em;
 }
@@ -1394,9 +1650,15 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-toast {
-  padding: 10px 14px;
-  font-size: 13px;
-  font-weight: 600;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
+  font-weight: var(--pp-weight-strong);
+  text-box: trim-both cap alphabetic;
   z-index: 2147483647 !important;
   pointer-events: none;
   white-space: nowrap;
@@ -1426,35 +1688,36 @@ html.pp-commenting body * {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid var(--pp-border);
 }
 
-#pinpoint-root .pp-badge-orphan {
+#pinpoint-root .pp-badge-orphan::before {
   background: #524e49 !important;
 }
 
 #pinpoint-root .pp-orphan-label {
   color: var(--pp-text-dim);
-  font-size: 12px;
+  font-size: var(--pp-type-caption-size);
   flex: 1;
 }
 
 #pinpoint-root .pp-orphan-comment {
-  margin: 10px 0 8px;
+  margin: 12px 0 8px;
   color: var(--pp-text);
-  font-size: 13px;
+  font-size: var(--pp-type-body-size);
   line-height: 1.5;
 }
 
 #pinpoint-root .pp-orphan-selector {
-  padding: 8px 10px;
+  padding: 8px 12px;
   border: 1px solid var(--pp-border);
-  border-radius: 10px;
+  border-radius: 8px;
   background: rgba(255, 255, 255, 0.03);
   color: var(--pp-text-dim);
-  font-size: 11px;
-  font-family: "Geist Mono", "SF Mono", "JetBrains Mono", monospace !important;
+  font-size: var(--pp-type-caption-size);
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
   word-break: break-word;
 }
 
@@ -1502,8 +1765,8 @@ html.pp-commenting body * {
   min-width: 38px;
   padding: 0 4px;
   text-align: center;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
   line-height: 30px;
   color: var(--pp-text);
   font-variant-numeric: tabular-nums;
@@ -1612,12 +1875,12 @@ html.pp-commenting body * {
    r3 = r2 - 3px   unit / segment buttons inset 3px inside a field
    Every level is clamped at 2px. */
 #pinpoint-root {
-  --pp-side-w: 316px;
+  --pp-side-w: 366px; /* 346 + 16px grip + 4px gap */
   --pp-side-r: var(--pp-radius-outer);
   --pp-side-pad: var(--pp-shell-pad);
-  --pp-side-r1: max(2px, calc(var(--pp-side-r) - var(--pp-side-pad)));
-  --pp-side-r2: max(2px, calc(var(--pp-side-r1) - var(--pp-side-pad)));
-  --pp-side-r3: max(2px, calc(var(--pp-side-r2) - 3px));
+  --pp-side-r1: 8px;
+  --pp-side-r2: 8px;
+  --pp-side-r3: 4px;
   --pp-field-h: 28px;
 }
 
@@ -1629,24 +1892,53 @@ html.pp-commenting body * {
   flex-direction: column;
   padding: var(--pp-side-pad);
   border: 1px solid var(--pp-border);
-  border-radius: var(--pp-side-r);
+  border-radius: 16px;
   background: var(--pp-bg);
   box-shadow: var(--pp-shadow);
   pointer-events: auto;
   z-index: 2147483645 !important;
+  opacity: 1;
+  transform: scale(1);
+  clip-path: inset(0 0 0 0 round 16px);
+  transform-origin: bottom left;
+  transition:
+    opacity 190ms cubic-bezier(0.23, 1, 0.32, 1),
+    transform 210ms cubic-bezier(0.23, 1, 0.32, 1),
+    clip-path 210ms cubic-bezier(0.23, 1, 0.32, 1);
 }
 
-#pinpoint-root .pp-side.pp-side-in {
-  animation: pp-pop-in var(--pp-duration) var(--pp-ease);
+#pinpoint-root .pp-side.pp-side-right {
+  transform-origin: bottom right;
 }
 
+#pinpoint-root .pp-side.pp-side-top {
+  transform-origin: top left;
+}
+
+#pinpoint-root .pp-side.pp-side-top.pp-side-right {
+  transform-origin: top right;
+}
+
+#pinpoint-root .pp-side.pp-side-entering,
 #pinpoint-root .pp-side.pp-side-out {
   opacity: 0;
-  transform: translateY(6px) scale(0.98);
-  filter: blur(var(--pp-blur-amount-sm));
-  transition-property: opacity, transform, filter;
-  transition-duration: var(--pp-duration), var(--pp-duration), var(--pp-blur-duration);
-  transition-timing-function: var(--pp-ease);
+  transform: scale(0.95);
+  clip-path: inset(0 calc(100% - 48px) 0 0 round 16px);
+  pointer-events: none;
+}
+
+#pinpoint-root .pp-side.pp-side-right.pp-side-entering,
+#pinpoint-root .pp-side.pp-side-right.pp-side-out {
+  clip-path: inset(0 0 0 calc(100% - 48px) round 16px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pinpoint-root .pp-side,
+  #pinpoint-root .pp-toggle {
+    transition: opacity 140ms ease;
+    transform: none !important;
+    clip-path: none !important;
+  }
 }
 
 #pinpoint-root .pp-side.pp-side-dragging {
@@ -1657,7 +1949,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-side-head {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   min-height: 34px;
   padding-bottom: var(--pp-side-pad);
   margin: 0 calc(var(--pp-side-pad) * -1);
@@ -1690,32 +1982,17 @@ html.pp-commenting body * {
   opacity: 0.9;
 }
 
-#pinpoint-root .pp-side-sub.pp-side-sub-link {
-  cursor: pointer !important;
-}
-
-#pinpoint-root .pp-side-sub.pp-side-sub-link:hover {
-  color: var(--pp-text);
-}
-
 #pinpoint-root .pp-side-titles {
   flex: 1;
   min-width: 0;
-  padding-left: 2px;
+  padding-left: 4px;
 }
 
 #pinpoint-root .pp-side-title {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1.35;
   color: var(--pp-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-#pinpoint-root .pp-side-sub {
-  font-size: 11px;
-  color: var(--pp-text-soft);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1774,13 +2051,13 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-side-empty strong {
-  font-weight: 600;
+  font-weight: var(--pp-weight-strong);
   color: var(--pp-text);
 }
 
 #pinpoint-root .pp-side-empty {
   padding: 20px 12px;
-  font-size: 12px;
+  font-size: var(--pp-type-caption-size);
   line-height: 1.5;
   color: var(--pp-text-soft);
   text-align: center;
@@ -1791,42 +2068,76 @@ html.pp-commenting body * {
   position: static;
   display: flex;
   align-items: center;
-  gap: 2px;
-  padding: var(--pp-side-pad) var(--pp-side-pad) 0;
-  margin: 0 calc(var(--pp-side-pad) * -1);
+  justify-content: flex-start;
+  gap: 4px;
+  padding: 5px 5px 0;
+  margin: 0 calc(var(--pp-side-pad) * -1) calc(5px - var(--pp-side-pad));
   border: 0;
   border-top: 1px solid var(--pp-border);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
-  flex-shrink: 0;
   cursor: grab !important;
+  z-index: auto !important;
+  pointer-events: auto;
+  --pp-pen-btn-h: 36px;
 }
 
-/* Expanded footer (Figma bottom-toolbar style): tools | count + copy | more.
-   Secondary buttons stay in the DOM (shortcuts, state, plugins) but live in
-   the More menu until the sidebar collapses to the classic row. */
+/* Repositioning grip at the far left of the toolbar pill. */
+#pinpoint-root .pp-side-foot .pp-bar-grip {
+  flex: 0 0 16px;
+  width: 16px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  color: var(--pp-text-soft);
+  opacity: 0.6;
+  cursor: grab !important;
+  touch-action: none;
+  transition: opacity var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-side-foot .pp-bar-grip:hover {
+  opacity: 1;
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-side-dragging .pp-side-foot .pp-bar-grip {
+  opacity: 1;
+  cursor: grabbing !important;
+}
+
+#pinpoint-root .pp-side-foot .pp-bar-grip svg {
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pinpoint-root .pp-side-foot .pp-bar-grip { transition: none; }
+}
+
 #pinpoint-root .pp-side-foot .pp-bar-btn {
-  flex: 1 1 32px;
-  min-width: 26px;
-  max-width: 40px;
-  height: 34px;
-  border-radius: var(--pp-side-r1);
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
   cursor: pointer !important;
 }
 
-#pinpoint-root .pp-side:not(.pp-side-collapsed) .pp-side-foot .pp-bar-btn:not(.pp-btn-cursor):not(.pp-btn-comment):not(.pp-btn-pen):not(.pp-btn-tune):not(.pp-btn-send):not(.pp-btn-delete):not(.pp-btn-shortcuts):not(.pp-btn-close):not(.pp-btn-more):not(.pp-undo-btn) {
+#pinpoint-root .pp-side:not(.pp-side-collapsed) .pp-side-foot .pp-bar-btn:not(.pp-btn-comment):not(.pp-btn-tune):not(.pp-btn-pen):not(.pp-btn-xray):not(.pp-btn-freeze):not(.pp-btn-copy):not(.pp-btn-delete):not(.pp-btn-close):not(.pp-btn-more):not(.pp-undo-btn) {
   display: none;
 }
 
 #pinpoint-root .pp-side:not(.pp-side-collapsed) .pp-side-foot .pp-send-wrap {
-  flex: 1 1 32px;
-  max-width: 40px;
+  flex: 0 0 30px;
+  width: 30px;
+  height: 30px;
 }
 
 #pinpoint-root .pp-side-foot .pp-send-wrap .pp-bar-btn {
-  flex: 1 1 auto;
-  max-width: none;
+  width: 100%;
+  height: 100%;
 }
 
 #pinpoint-root .pp-side-collapsed .pp-side-foot .pp-btn-more {
@@ -1883,7 +2194,7 @@ html.pp-commenting body * {
   border-radius: var(--pp-side-r1);
   background: transparent;
   color: var(--pp-text);
-  font-size: 12.5px;
+  font-size: var(--pp-type-caption-size);
   text-align: left;
   cursor: pointer !important;
   transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
@@ -1917,6 +2228,7 @@ html.pp-commenting body * {
 #pinpoint-root .pp-more-label {
   flex: 1;
   min-width: 0;
+  line-height: 1;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1924,14 +2236,14 @@ html.pp-commenting body * {
 
 #pinpoint-root .pp-more-keys {
   display: flex;
-  gap: 3px;
+  gap: 4px;
 }
 
 #pinpoint-root .pp-more-keys .pp-key {
   min-width: 22px;
   height: 22px;
-  padding: 0 6px;
-  font-size: 11px;
+  padding: 0 8px;
+  font-size: var(--pp-type-caption-size);
   border-radius: var(--pp-side-r2);
 }
 
@@ -1945,64 +2257,182 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-side-foot .pp-bar-sep {
-  display: none;
-}
-
-#pinpoint-root .pp-side:not(.pp-side-collapsed) .pp-side-foot .pp-bar-sep:not(.pp-sep-c) {
   display: block;
-  margin: 0 3px;
+  height: 16px;
+  margin: 0 2px;
 }
 
 #pinpoint-root .pp-side-foot .pp-btn-expand {
-  display: none;
+  display: none !important;
 }
 
-/* Collapsed: only the footer, at natural width - reads like the old toolbar. */
-#pinpoint-root .pp-side.pp-side-collapsed {
-  width: auto;
+/* Collapsed or paused (Comment, Pen, X-ray, Cursor): exact 346x48 pill matching expanded footer 1:1. */
+#pinpoint-root .pp-side.pp-side-collapsed,
+#pinpoint-root .pp-side.pp-side-paused {
+  width: var(--pp-side-w);
+  height: 48px;
+  padding: 5px;
+  border-radius: 16px;
 }
 
 #pinpoint-root .pp-side-collapsed .pp-side-head,
-#pinpoint-root .pp-side-collapsed .pp-side-body {
-  display: none;
-}
-
-/* Paused (comment or draw is on): the inspector panel is hidden and only the
-   toolbar shows. It returns, expanded, when the Inspector tool is selected.
-   The collapsed choice is kept, so this does not touch it. */
+#pinpoint-root .pp-side-collapsed .pp-side-body,
 #pinpoint-root .pp-side-paused .pp-side-head,
 #pinpoint-root .pp-side-paused .pp-side-body {
   display: none;
 }
 
+#pinpoint-root .pp-side-collapsed .pp-bar.pp-side-foot,
 #pinpoint-root .pp-side-paused .pp-bar.pp-side-foot {
-  padding-top: 0;
-  border-top: 0;
-}
-
-#pinpoint-root .pp-side-collapsed .pp-bar.pp-side-foot {
   padding: 0;
   margin: 0;
   border-top: 0;
+  gap: 4px;
+  height: 100%;
+  --pp-pen-btn-h: 36px;
 }
 
-#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-btn {
-  flex: 0 0 auto;
-  width: var(--pp-button-size);
-  height: var(--pp-button-size);
+#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-btn,
+#pinpoint-root .pp-side-paused .pp-side-foot .pp-bar-btn {
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
 }
 
-#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-btn svg {
+#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-btn svg,
+#pinpoint-root .pp-side-paused .pp-side-foot .pp-bar-btn svg {
   width: 18px;
   height: 18px;
 }
 
-#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-sep {
+#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-bar-sep,
+#pinpoint-root .pp-side-paused .pp-side-foot .pp-bar-sep {
   display: block;
+  height: 16px;
+  margin: 0 2px;
 }
 
-#pinpoint-root .pp-side-collapsed .pp-side-foot .pp-btn-expand {
+/* ── Pen sub-tools vertical capsule ────────────────────────── */
+#pinpoint-root .pp-pen-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-pen-wrap > ui-toolbar-button,
+#pinpoint-root .pp-pen-wrap .pp-btn-pen {
+  position: relative;
+  z-index: 3;
+}
+
+#pinpoint-root .pp-pen-tray {
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  bottom: -4px;
+  z-index: 2;
   display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 4px calc(var(--pp-pen-btn-h, 32px) + 12px);
+  border-radius: 16px;
+  background: var(--pp-bg);
+  border: 1px solid var(--pp-border-strong);
+  box-shadow: var(--pp-shadow);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateY(8px) scaleY(0.92);
+  transform-origin: bottom center;
+  transition:
+    opacity 200ms var(--pp-ease),
+    transform 220ms var(--pp-ease),
+    visibility 0s linear 220ms;
+}
+
+#pinpoint-root .pp-pen-wrap.pp-pen-open .pp-pen-tray {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translateY(0) scaleY(1);
+  transition:
+    opacity 200ms var(--pp-ease),
+    transform 220ms var(--pp-ease),
+    visibility 0s linear 0s;
+}
+
+/* Flip downward when toolbar is docked at the top edge */
+#pinpoint-root .pp-side.pp-side-top .pp-pen-tray {
+  top: -4px;
+  bottom: auto;
+  flex-direction: column-reverse;
+  padding: calc(var(--pp-pen-btn-h, 32px) + 12px) 4px 12px;
+  transform-origin: top center;
+  transform: translateY(-8px) scaleY(0.92);
+}
+
+#pinpoint-root .pp-side.pp-side-top .pp-pen-wrap.pp-pen-open .pp-pen-tray {
+  transform: translateY(0) scaleY(1);
+}
+
+#pinpoint-root .pp-pen-color {
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--pen-c);
+  cursor: pointer !important;
+  flex-shrink: 0;
+  transition: transform 140ms var(--pp-ease), box-shadow 140ms var(--pp-ease);
+}
+
+#pinpoint-root .pp-pen-color:hover {
+  transform: scale(1.1);
+}
+
+#pinpoint-root .pp-pen-color.is-active {
+  box-shadow:
+    0 0 0 2px var(--pp-bg),
+    0 0 0 3.5px color-mix(in srgb, var(--pp-text) 45%, transparent);
+}
+
+#pinpoint-root .pp-pen-sep {
+  width: 20px;
+  height: 1px;
+  margin: 4px 0;
+  background: var(--pp-border);
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-pen-eraser {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pp-text-dim);
+  cursor: pointer !important;
+  flex-shrink: 0;
+  transition: background 140ms var(--pp-ease), color 140ms var(--pp-ease);
+}
+
+#pinpoint-root .pp-pen-eraser:hover {
+  background: var(--pp-hover-bg);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-pen-eraser.is-active {
+  background: color-mix(in srgb, var(--pp-text) 16%, transparent);
+  color: var(--pp-text);
 }
 
 /* ── tune tool ──────────────────────────────────────────── */
@@ -2084,12 +2514,12 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   position: absolute;
   display: flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
   height: 17px;
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: 4px;
-  font-size: 10.5px;
-  font-weight: 500;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
   line-height: 17px;
   white-space: nowrap;
   pointer-events: none;
@@ -2132,6 +2562,15 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 /* Editing text: a soft halo, no handles, a text icon in the name chip. */
+/* Multi-select (tune.js placeExtras): every selected element gets the same
+   frame; the primary one keeps the chips and handles. */
+#pinpoint-root .pp-tune-sel.pp-tune-sel-extra {
+  border-color: var(--pp-accent);
+}
+#pinpoint-root .pp-tune-sel.pp-tune-sel-multi .pp-tune-handle {
+  display: none;
+}
+
 #pinpoint-root .pp-tune-sel.pp-tune-sel-editing {
   box-shadow: 0 0 0 3px var(--pp-accent-soft);
 }
@@ -2201,18 +2640,18 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-sec-head {
   display: flex;
   align-items: center;
-  gap: 2px;
+  gap: 4px;
   height: 40px;
 }
 
 #pinpoint-root .pp-tune-sec-toggle {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex: 1;
   min-width: 0;
   height: 28px;
-  padding: 0 2px;
+  padding: 0;
   border: 0;
   border-radius: var(--pp-side-r2);
   background: transparent;
@@ -2236,8 +2675,9 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-tune-sec-title {
-  font-size: 12.5px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
   color: var(--pp-text);
   letter-spacing: -0.01em;
 }
@@ -2260,9 +2700,16 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   align-items: center;
 }
 
+#pinpoint-root .pp-tune-sec-actions:empty {
+  display: none;
+}
+
 #pinpoint-root .pp-tune-sec-chev {
   display: flex;
   align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
   margin-left: auto;
   color: var(--pp-text-soft);
   opacity: 0.4;
@@ -2278,7 +2725,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 24px;
+  width: 28px;
   height: 24px;
   border: 0;
   border-radius: var(--pp-side-r2);
@@ -2304,8 +2751,8 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 6px;
-  padding: 0 0 14px;
+  gap: 8px;
+  padding: 0 0 16px;
 }
 
 #pinpoint-root .pp-tune-full {
@@ -2317,10 +2764,11 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   align-items: center;
   justify-content: space-between;
   min-height: 22px;
-  margin-top: 6px;
-  padding-left: 2px;
-  font-size: 11.5px;
-  font-weight: 500;
+  margin-top: 8px;
+  padding-left: 0;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 1;
   color: var(--pp-text-dim);
 }
 
@@ -2339,9 +2787,9 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 8px;
   height: var(--pp-field-h);
-  padding: 0 3px 0 7px;
+  padding: 0 8px;
   min-width: 0;
   border-radius: var(--pp-side-r2);
 }
@@ -2370,7 +2818,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-tune-field.pp-tune-segrow {
-  padding: 0 3px;
+  padding: 0 4px;
 }
 
 #pinpoint-root .pp-tune-field.pp-tune-invalid {
@@ -2381,12 +2829,23 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-label {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   flex-shrink: 0;
-  min-width: 12px;
-  font-size: 11px;
+  min-width: 16px;
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
   color: var(--pp-text-soft);
   white-space: nowrap;
   user-select: none;
+}
+
+#pinpoint-root .pp-tune-label-icon {
+  width: 16px;
+}
+
+#pinpoint-root .pp-tune-label-icon svg {
+  width: 14px;
+  height: 14px;
 }
 
 #pinpoint-root .pp-tune-label.pp-tune-scrub {
@@ -2404,11 +2863,13 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   flex: 1;
   min-width: 0;
   width: 100%;
-  height: 24px;
+  height: 100%;
+  padding-bottom: 1px;
   border: 0;
   background: transparent;
   color: var(--pp-text);
-  font-size: 11.5px;
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   outline: none;
   cursor: text !important;
@@ -2431,15 +2892,19 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-tune-unit {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   flex-shrink: 0;
   min-width: 20px;
   height: 22px;
-  padding: 0 3px;
+  padding: 0 4px;
   border: 0;
   border-radius: var(--pp-side-r3);
   background: transparent;
   color: var(--pp-text-soft);
-  font-size: 10.5px;
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
   cursor: pointer !important;
   transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
 }
@@ -2453,6 +2918,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-unit-static:hover {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   background: transparent;
   color: var(--pp-text-soft);
   cursor: default !important;
@@ -2495,7 +2961,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   width: 16px;
   height: 16px;
   border: 0;
-  border-radius: max(2px, calc(var(--pp-side-r2) - 6px));
+  border-radius: var(--pp-side-r3);
   background: var(--pp-checker);
   overflow: hidden;
   cursor: pointer !important;
@@ -2520,7 +2986,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   display: flex;
   flex: 1;
   justify-content: flex-end;
-  gap: 2px;
+  gap: 4px;
   isolation: isolate;
 }
 
@@ -2587,7 +3053,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   grid-template-rows: repeat(3, 1fr);
   gap: 1px;
   height: calc(var(--pp-field-h) * 2 + 4px);
-  padding: 3px;
+  padding: 4px;
   border-radius: var(--pp-side-r2);
 }
 
@@ -2654,7 +3120,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   flex-wrap: wrap;
   gap: 4px;
   margin-top: 4px;
-  padding: 6px;
+  padding: 8px;
   border-radius: var(--pp-side-r2);
   background: var(--pp-bg-soft);
 }
@@ -2681,7 +3147,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   flex: 1 0 100%;
   overflow: hidden;
   color: var(--pp-text-soft);
-  font-size: 10.5px;
+  font-size: var(--pp-type-caption-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2702,21 +3168,24 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 
 #pinpoint-root .pp-tune-send-text {
   color: var(--pp-text-soft);
-  font-size: 11.5px;
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
 }
 
 #pinpoint-root .pp-tune-send-btn {
   display: flex;
   align-items: center;
-  gap: 6px;
+  justify-content: center;
+  gap: 8px;
   height: 26px;
-  padding: 0 10px;
+  padding: 0 12px;
   border: 0;
   border-radius: var(--pp-side-r2);
   background: var(--pp-text);
   color: var(--pp-bg);
-  font-size: 11.5px;
-  font-weight: 600;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
   cursor: pointer !important;
   transition: opacity var(--pp-duration) var(--pp-ease), transform var(--pp-duration) var(--pp-ease);
 }
@@ -2749,15 +3218,17 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-discard-btn {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  gap: 4px;
   height: 26px;
   padding: 0 8px;
   border: 0;
   border-radius: var(--pp-side-r2);
   background: transparent;
   color: var(--pp-text-soft);
-  font-size: 11.5px;
-  font-weight: 500;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 1;
   cursor: pointer !important;
   transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
 }
@@ -2784,11 +3255,11 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   gap: 4px;
   width: fit-content;
   height: 20px;
-  padding: 0 2px;
+  padding: 0 4px;
   border: 0;
   background: transparent;
   color: var(--pp-text-soft);
-  font-size: 11px;
+  font-size: var(--pp-type-caption-size);
   cursor: pointer !important;
 }
 
@@ -2812,7 +3283,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-tune-findbox .pp-tune-input {
-  font-size: 11.5px;
+  font-size: var(--pp-type-caption-size);
 }
 
 #pinpoint-root .pp-tune-results {
@@ -2820,7 +3291,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   flex-direction: column;
   width: var(--anchor-width, 260px);
   max-height: min(220px, var(--available-height, 220px));
-  padding: 3px;
+  padding: 4px;
   overflow-y: auto;
   border: 1px solid var(--pp-border);
   border-radius: var(--pp-side-r2);
@@ -2855,7 +3326,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-result-name {
   min-width: 0;
   overflow: hidden;
-  font-size: 11.5px;
+  font-size: var(--pp-type-caption-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -2865,15 +3336,15 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   min-width: 0;
   overflow: hidden;
   color: var(--pp-text-soft);
-  font-size: 10.5px;
+  font-size: var(--pp-type-caption-size);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
 #pinpoint-root .pp-tune-result-none {
-  padding: 6px 8px;
+  padding: 8px;
   color: var(--pp-text-soft);
-  font-size: 11px;
+  font-size: var(--pp-type-caption-size);
 }
 
 #pinpoint-root .pp-tune-extra .pp-tune-label {
@@ -2914,15 +3385,15 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-hints {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 6px;
-  padding: 2px 4px 0;
+  gap: 4px 8px;
+  padding: 4px 4px 0;
 }
 
 #pinpoint-root .pp-tune-hint {
   border: 0;
   background: transparent;
   color: var(--pp-text-soft);
-  font-size: 10.5px;
+  font-size: var(--pp-type-caption-size);
   line-height: 1.5;
   white-space: nowrap;
   overflow: hidden;
@@ -2983,19 +3454,20 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 /* Layout flow: icon over a short label, so the direction is obvious. */
 #pinpoint-root .pp-tune-flow-btn {
   flex-direction: column;
-  gap: 3px;
+  gap: 4px;
   height: 44px;
 }
 
 #pinpoint-root .pp-tune-flow-label {
-  font-size: 10px;
-  font-weight: 500;
+  color: inherit;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
   line-height: 1;
 }
 
 #pinpoint-root .pp-tune-field.pp-tune-flowrow {
   height: auto;
-  padding: 3px;
+  padding: 4px;
 }
 
 /* ── UI SDK parts ───────────────────────────────────────── */
@@ -3088,7 +3560,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-slider {
   flex: 1 1 auto;
   min-width: 60px;
-  margin: 0 4px 0 2px;
+  margin: 0 4px;
 }
 
 #pinpoint-root .pp-tune-slider-ctl {
@@ -3138,7 +3610,91 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   display: flex;
 }
 
-/* Color picker popover */
+/* Layout panel (adapted from frame-editor): inline icon+label segments & Clip checkbox */
+#pinpoint-root .pp-tune-field.pp-tune-seg-inline {
+  height: 32px;
+  padding: 4px;
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+}
+
+#pinpoint-root .pp-tune-inline-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: var(--pp-side-r3);
+  color: var(--pp-text-soft);
+}
+
+#pinpoint-root .pp-tune-inline-btn[data-checked] {
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-seg-label {
+  color: inherit;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  white-space: nowrap;
+}
+
+#pinpoint-root .pp-tune-inline-btn[data-checked] .pp-tune-seg-label {
+  font-weight: var(--pp-weight-strong);
+}
+
+#pinpoint-root .pp-tune-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: var(--pp-field-h);
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--pp-side-r2);
+  background: transparent;
+  color: var(--pp-text-dim);
+  cursor: pointer !important;
+  text-align: left;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-check:hover {
+  background: var(--pp-bg-soft);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-check-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  border: 1px solid var(--pp-border-strong);
+  background: color-mix(in srgb, var(--pp-text) 5%, transparent);
+  color: var(--pp-bg);
+  transition: background var(--pp-duration) var(--pp-ease), border-color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-check-on .pp-tune-check-box {
+  border-color: var(--pp-text);
+  background: var(--pp-text);
+  color: var(--pp-bg);
+}
+
+#pinpoint-root .pp-tune-check-lbl {
+  color: inherit;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+/* Color picker popover (adapted from frame-editor Fill popover) */
 #pinpoint-root {
   --pp-checker: repeating-conic-gradient(#c9c9c9 0% 25%, #fff 0% 50%) 50% / 8px 8px;
 }
@@ -3148,24 +3704,67 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 }
 
 #pinpoint-root .pp-cp-panel {
-  width: 256px;
-  max-height: var(--available-height, 520px);
+  width: 264px;
+  max-height: calc(100dvh - 24px);
   overflow-y: auto;
-  padding: 8px;
+  overscroll-behavior: contain;
+  padding: 0;
   border: 1px solid var(--pp-border);
-  border-radius: var(--pp-side-r1);
+  border-radius: var(--pp-radius-outer);
   background: var(--pp-bg);
   box-shadow: var(--pp-shadow);
   display: flex;
   flex-direction: column;
-  gap: 8px;
   animation: pp-pop-in var(--pp-duration) var(--pp-ease);
   scrollbar-width: thin;
 }
 
+#pinpoint-root .pp-cp-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 40px;
+  padding: 0 8px 0 12px;
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-cp-title {
+  color: var(--pp-text);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+#pinpoint-root .pp-cp-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: var(--pp-side-r1);
+  background: transparent;
+  color: var(--pp-text-soft);
+  cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-cp-close:hover {
+  background: var(--pp-bg-soft);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-cp-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 0 12px 12px;
+}
+
 #pinpoint-root .pp-cp-area {
   position: relative;
-  height: 156px;
+  height: 152px;
   border-radius: var(--pp-side-r2);
   background: var(--color-area-background);
   box-shadow: inset 0 0 0 1px var(--pp-border);
@@ -3216,12 +3815,16 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 
 #pinpoint-root .pp-cp-slider {
   position: relative;
-  height: 10px;
+  height: 12px;
   border-radius: 999px;
   background: var(--color-slider-background);
   box-shadow: inset 0 0 0 1px var(--pp-border);
   cursor: pointer !important;
   touch-action: none;
+}
+
+#pinpoint-root .pp-cp-slider[channel="hue"] {
+  background: linear-gradient(to right, #f00 0%, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, #f00 100%);
 }
 
 #pinpoint-root .pp-cp-alpha {
@@ -3251,6 +3854,7 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   background: var(--pp-bg-soft);
   color: var(--pp-text-dim);
   cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
 }
 
 #pinpoint-root .pp-cp-btn:hover {
@@ -3262,126 +3866,951 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
   display: none;
 }
 
-#pinpoint-root .pp-cp-fmtseg {
-  justify-content: stretch;
-  padding: 2px;
-  border-radius: var(--pp-side-r2);
-  background: var(--pp-bg-soft);
-}
-
-#pinpoint-root .pp-cp-fmtseg .pp-tune-seg-btn {
-  flex: 1 1 0;
-  width: auto;
-  height: 22px;
-}
-
-#pinpoint-root .pp-cp-fmt-l {
-  font-size: 10.5px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-}
-
-#pinpoint-root .pp-cp-inputs,
-#pinpoint-root .pp-cp-chans {
+#pinpoint-root .pp-cp-inputs {
   display: flex;
-  gap: 4px;
+  align-items: center;
+  gap: 8px;
 }
 
-#pinpoint-root .pp-cp-chans:empty {
-  display: none;
+#pinpoint-root .pp-cp-fmt-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  height: 28px;
 }
 
-#pinpoint-root .pp-cp-text,
-#pinpoint-root .pp-cp-ch {
-  height: 26px;
+#pinpoint-root .pp-cp-fmt-sel {
+  height: 28px;
+  padding: 0 16px 0 4px;
+  border: 0;
   border-radius: var(--pp-side-r2);
-  background: var(--pp-bg-soft);
+  background: transparent;
+  color: var(--pp-text-dim);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer !important;
+  outline: none;
+}
+
+#pinpoint-root .pp-cp-fmt-sel:hover {
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-cp-fmt-sel option {
+  background: var(--pp-bg-strong);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-cp-fmt-caret {
+  position: absolute;
+  right: 2px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--pp-text-soft);
+  pointer-events: none;
+}
+
+#pinpoint-root .pp-cp-val {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--pp-side-r2);
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+  transition: background var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-cp-val:hover:not(:focus-within) {
+  background: color-mix(in srgb, var(--pp-text) 11%, transparent);
+}
+
+#pinpoint-root .pp-cp-val-swatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  background: var(--color-picker-color);
+  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
 }
 
 #pinpoint-root .pp-cp-text {
   flex: 1;
   min-width: 0;
-  padding: 0 8px;
+  width: 100%;
+  height: 100%;
+  padding-bottom: 1px;
   border: 0;
+  background: transparent;
   color: var(--pp-text);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
   outline: none;
 }
 
 #pinpoint-root .pp-cp-ch {
   display: flex;
   align-items: center;
-  flex: 1 1 0;
-  min-width: 0;
   gap: 4px;
-  padding: 0 6px;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: var(--pp-side-r2);
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+  transition: background var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-cp-ch:hover:not(:focus-within) {
+  background: color-mix(in srgb, var(--pp-text) 11%, transparent);
 }
 
 #pinpoint-root .pp-cp-ch-a {
-  flex: 0 0 58px;
-}
-
-#pinpoint-root .pp-cp-ch-l {
-  font-size: 10.5px;
-  color: var(--pp-text-soft);
+  flex: 0 0 64px;
+  padding: 0 8px;
 }
 
 #pinpoint-root .pp-cp-ch-in {
   flex: 1;
   min-width: 0;
   width: 100%;
+  height: 100%;
+  padding-bottom: 1px;
   border: 0;
   background: transparent;
   color: var(--pp-text);
-  font-size: 11.5px;
-  font-variant-numeric: tabular-nums;
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
+  text-align: right;
   outline: none;
 }
 
-#pinpoint-root .pp-cp-text:focus,
+#pinpoint-root .pp-cp-ch-l {
+  color: var(--pp-text-soft);
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+
+#pinpoint-root .pp-cp-val:focus-within,
 #pinpoint-root .pp-cp-ch:focus-within {
   box-shadow: inset 0 0 0 1px var(--pp-accent-border);
 }
 
-#pinpoint-root .pp-cp-vars {
+/* Searchable grouped CSS color variables (adapted from frame-editor TokenList) */
+#pinpoint-root .pp-cp-tokens {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding-top: 8px;
   border-top: 1px solid var(--pp-border);
 }
 
-#pinpoint-root .pp-cp-vars-title {
-  font-size: 11px;
+#pinpoint-root .pp-cp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 12px;
+  border-bottom: 1px solid var(--pp-border);
   color: var(--pp-text-soft);
 }
 
-#pinpoint-root .pp-cp-swatches {
+#pinpoint-root .pp-cp-search:focus-within {
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-cp-search-ico {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: inherit;
+}
+
+#pinpoint-root .pp-cp-search-in {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding-bottom: 1px;
+  border: 0;
+  background: transparent;
+  color: var(--pp-text);
+  font-size: var(--pp-type-caption-size);
+  line-height: 1;
+  outline: none;
+}
+
+#pinpoint-root .pp-cp-search-in::placeholder {
+  color: var(--pp-text-soft);
+}
+
+#pinpoint-root .pp-cp-search-in::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+#pinpoint-root .pp-cp-tlist {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px;
+  max-height: 184px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+#pinpoint-root .pp-cp-tgroup {
+  display: flex;
+  flex-direction: column;
   gap: 4px;
 }
 
-#pinpoint-root .pp-cp-swatch {
-  width: 18px;
-  height: 18px;
+#pinpoint-root .pp-cp-tgtitle {
+  padding: 0 8px;
+  color: var(--pp-text-soft);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 16px;
+}
+
+#pinpoint-root .pp-cp-trows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#pinpoint-root .pp-cp-trow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 28px;
+  padding: 0 8px;
   border: 0;
-  border-radius: 5px;
-  background: var(--color-picker-color);
-  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
+  border-radius: var(--pp-side-r2);
+  background: transparent;
+  color: var(--pp-text-dim);
+  text-align: left;
   cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
 }
 
-#pinpoint-root .pp-cp-swatch:hover {
-  transform: scale(1.12);
+#pinpoint-root .pp-cp-trow:hover {
+  background: var(--pp-bg-soft);
+  color: var(--pp-text);
 }
 
-#pinpoint-root .pp-cp-swatch[data-selected] {
-  box-shadow: 0 0 0 2px var(--pp-bg), 0 0 0 3px var(--pp-text);
+#pinpoint-root .pp-cp-trow-on {
+  background: color-mix(in srgb, var(--pp-text) 12%, transparent);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-cp-tswatch {
+  display: block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--pp-border-strong);
+}
+
+#pinpoint-root .pp-cp-tname {
+  flex: 1;
+  min-width: 0;
+  color: inherit;
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: var(--pp-type-caption-lh);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#pinpoint-root .pp-cp-trow-on .pp-cp-tname {
+  font-weight: var(--pp-weight-strong);
+}
+
+#pinpoint-root .pp-cp-tcheck {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  color: var(--pp-text-dim);
+}
+
+#pinpoint-root .pp-cp-tempty {
+  padding: 8px;
+  color: var(--pp-text-soft);
+  font-size: var(--pp-type-caption-size);
+  line-height: 16px;
 }
 
 #pinpoint-root .pp-ico {
   display: block;
   flex-shrink: 0;
+}
+
+/* ── Typography system rules: mono readouts, tabular numerals, touch inputs ── */
+#pinpoint-root .pp-tune-dim,
+#pinpoint-root .pp-tune-chip,
+#pinpoint-root .pp-tune-varname,
+#pinpoint-root .pp-cp-input {
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+}
+
+#pinpoint-root .pp-tune-input,
+#pinpoint-root .pp-count,
+#pinpoint-root .pp-toggle-badge,
+#pinpoint-root .pp-nav-count,
+#pinpoint-root .pp-pin-num {
+  font-feature-settings: var(--pp-ot-inter-tnum);
+}
+
+#pinpoint-root .pp-tune-seg-btn[data-checked] .pp-tune-flow-label {
+  font-weight: var(--pp-weight-strong);
+}
+
+/* Trim leading/descender half-leading on single-line labels, titles, units,
+   buttons, keycaps and badges so cap-height ink centres optically. */
+#pinpoint-root .pp-tune-sec-title,
+#pinpoint-root .pp-tune-caption,
+#pinpoint-root .pp-tune-label,
+#pinpoint-root .pp-tune-unit,
+#pinpoint-root .pp-tune-send-text,
+#pinpoint-root .pp-tune-send-btn,
+#pinpoint-root .pp-tune-discard-btn,
+#pinpoint-root .pp-bar-tip-label,
+#pinpoint-root .pp-more-label,
+#pinpoint-root .pp-menu-label,
+#pinpoint-root .pp-sc-label,
+#pinpoint-root .pp-key,
+#pinpoint-root .pp-count,
+#pinpoint-root .pp-tune-flow-label {
+  text-box: trim-both cap alphabetic;
+}
+
+@media (hover: none) {
+  #pinpoint-root .pp-tune-input,
+  #pinpoint-root .pp-pop-input,
+  #pinpoint-root .pp-pop-editor,
+  #pinpoint-root .pp-cp-input {
+    font-size: var(--pp-type-headline-size);
+    line-height: var(--pp-type-headline-lh);
+    letter-spacing: var(--pp-type-headline-ls);
+  }
+}
+
+#pinpoint-root {
+  --pp-xray-line: #a3a3a3;
+}
+
+#pinpoint-root[data-theme="light"] {
+  --pp-xray-line: #525252;
+}
+
+/* ── X-ray tool (Gridray-style live spec portal) ───────── */
+html.pp-xraying,
+html.pp-xraying body,
+html.pp-xraying body * {
+  cursor: crosshair !important;
+}
+
+#pinpoint-root .pp-xray-hint {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 2147483647 !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid var(--pp-border-strong);
+  background: var(--pp-bg);
+  color: var(--pp-text);
+  box-shadow: var(--pp-shadow-soft);
+  font-family: var(--pp-font-sans);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 140ms ease;
+  transform: translate3d(-9999px, -9999px, 0);
+}
+
+#pinpoint-root .pp-xray-hint.pp-xray-hint-on {
+  opacity: 1;
+}
+
+#pinpoint-root .pp-xray-svg {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100vh !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: none !important;
+  pointer-events: none !important;
+  overflow: visible !important;
+  z-index: 2147483646 !important;
+  opacity: 0;
+  transition: opacity 140ms ease;
+}
+
+#pinpoint-root .pp-xray-svg.pp-xray-open {
+  opacity: 1;
+}
+
+#pinpoint-root .pp-xray-svg * {
+  transition: none !important;
+}
+
+#pinpoint-root .pp-xray-frame {
+  fill: color-mix(in srgb, var(--pp-xray-line) 6%, transparent);
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+}
+
+#pinpoint-root .pp-xray-grid-minor {
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.10;
+  fill: none;
+}
+
+#pinpoint-root .pp-xray-grid-major {
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.24;
+  fill: none;
+}
+
+#pinpoint-root .pp-xray-content-box {
+  fill: none;
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-dasharray: 2 2;
+  stroke-opacity: 0.55;
+}
+
+#pinpoint-root .pp-xray-el-box {
+  fill: none;
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.45;
+}
+
+#pinpoint-root .pp-xray-hatch-bg {
+  fill: var(--pp-xray-line);
+  fill-opacity: 0.07;
+  stroke: none;
+}
+
+#pinpoint-root .pp-xray-hatch-line {
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.40;
+}
+
+#pinpoint-root .pp-xray-dim-line {
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.85;
+  fill: none;
+}
+
+#pinpoint-root .pp-xray-dot {
+  fill: var(--pp-xray-line);
+  stroke: none;
+}
+
+#pinpoint-root .pp-xray-pill rect {
+  fill: var(--pp-accent);
+  stroke: none;
+}
+
+#pinpoint-root .pp-xray-pill text {
+  fill: #ffffff !important;
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+  text-anchor: middle;
+  dominant-baseline: central;
+  stroke: none;
+}
+
+#pinpoint-root .pp-xray-pill.pp-xray-pill-soft rect {
+  fill: var(--pp-bg);
+  stroke: var(--pp-xray-line);
+  stroke-width: 1px;
+  stroke-opacity: 0.6;
+}
+
+#pinpoint-root .pp-xray-pill.pp-xray-pill-soft text {
+  fill: var(--pp-text) !important;
+}
+
+
+/* ── Design mode: Figma UI3 property panel ──────────────── */
+/* Three-column grid in every section: two field columns + one 28px icon
+   column (trailing edge shared with header icons). Captions above fields. */
+#pinpoint-root .pp-tune-grid {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
+  gap: 8px;
+  padding: 0 0 16px;
+}
+
+#pinpoint-root .pp-tune-full,
+#pinpoint-root .pp-tune-c12 { grid-column: 1 / 3; }
+#pinpoint-root .pp-tune-c1 { grid-column: 1; }
+#pinpoint-root .pp-tune-c2 { grid-column: 2; }
+#pinpoint-root .pp-tune-c3 { grid-column: 3; }
+#pinpoint-root .pp-tune-c123 { grid-column: 1 / -1; }
+
+#pinpoint-root .pp-tune-caption {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  height: 16px;
+  min-height: 0;
+  margin: 4px 0 -4px;
+  color: var(--pp-text-soft);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+}
+
+#pinpoint-root .pp-tune-grid > .pp-tune-caption:first-child,
+#pinpoint-root .pp-tune-grid > .pp-tune-caption:first-child + .pp-tune-caption {
+  margin-top: 0;
+}
+
+/* Section header: title (600) + chevron on the left, icon buttons right. */
+#pinpoint-root .pp-tune-sec-head > ui-collapsible-trigger {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+#pinpoint-root .pp-tune-sec-chev {
+  width: 16px;
+  margin-left: 0;
+  opacity: 0;
+}
+
+#pinpoint-root .pp-tune-sec-head:hover .pp-tune-sec-chev,
+#pinpoint-root .pp-tune-sec-toggle:focus-visible .pp-tune-sec-chev,
+#pinpoint-root .pp-tune-sec-toggle[aria-expanded="false"] .pp-tune-sec-chev {
+  opacity: 0.4;
+}
+
+#pinpoint-root .pp-tune-sec-toggle .pp-tune-sec-dot { order: 3; }
+
+#pinpoint-root .pp-tune-sec-actions {
+  gap: 0;
+  margin-left: auto;
+}
+
+#pinpoint-root .pp-tune-sec-actions .pp-tune-ibtn,
+#pinpoint-root .pp-tune-ibtn.pp-tune-sq {
+  width: 28px;
+  height: 28px;
+}
+
+#pinpoint-root .pp-tune-ibtn.pp-tune-ibtn-on,
+#pinpoint-root .pp-tune-ibtn.pp-tune-ibtn-open {
+  background: color-mix(in srgb, var(--pp-text) 10%, transparent);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-ibtn.pp-tune-ibtn-off,
+#pinpoint-root .pp-tune-ibtn.pp-tune-ibtn-off:hover {
+  background: transparent;
+  color: var(--pp-text-soft);
+  opacity: 0.4;
+  cursor: default !important;
+}
+
+#pinpoint-root .pp-tune-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* Segmented groups (direction, text align, vertical align): a field-fill
+   track, 24px segments, a neutral raised indicator. */
+#pinpoint-root .pp-tune-field.pp-tune-segbox,
+#pinpoint-root .pp-tune-segcell .pp-tune-field.pp-tune-segrow {
+  height: 28px;
+  padding: 2px;
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+}
+
+#pinpoint-root .pp-tune-segbox .pp-tune-seg,
+#pinpoint-root .pp-tune-segcell .pp-tune-seg {
+  gap: 0;
+}
+
+#pinpoint-root .pp-tune-segbox .pp-tune-seg-btn,
+#pinpoint-root .pp-tune-segcell .pp-tune-seg-btn {
+  height: 24px;
+}
+
+#pinpoint-root .pp-tune-segbox .pp-tune-seg-btn:hover,
+#pinpoint-root .pp-tune-segcell .pp-tune-seg-btn:hover {
+  background: transparent;
+}
+
+#pinpoint-root .pp-tune-segbox .pp-tune-seg-ind,
+#pinpoint-root .pp-tune-segcell .pp-tune-seg-ind {
+  background: color-mix(in srgb, var(--pp-text) 16%, transparent);
+}
+
+#pinpoint-root[data-theme="light"] .pp-tune-segbox .pp-tune-seg-ind,
+#pinpoint-root[data-theme="light"] .pp-tune-segcell .pp-tune-seg-ind {
+  background: #fff;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.08);
+}
+
+#pinpoint-root .pp-tune-field.pp-tune-dir {
+  width: fit-content;
+}
+
+#pinpoint-root .pp-tune-dir .pp-tune-seg-btn {
+  width: 28px;
+}
+
+#pinpoint-root .pp-tune-disabled {
+  opacity: 0.4;
+}
+
+#pinpoint-root .pp-tune-disabled .pp-tune-seg {
+  pointer-events: none;
+}
+
+/* Alignment box (Figma 3x3): 76px square, dots, the active cell shows
+   three bars drawn with CSS boxes; hover previews. */
+#pinpoint-root .pp-tune-alcell {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+#pinpoint-root .pp-tune-al.pp-input-shell {
+  display: grid;
+  flex-shrink: 0;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  width: 76px;
+  height: 76px;
+  padding: 4px;
+  border: 0;
+  border-radius: var(--pp-side-r2);
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+}
+
+#pinpoint-root .pp-tune-al.pp-input-shell:hover {
+  background: color-mix(in srgb, var(--pp-text) 9%, transparent);
+}
+
+#pinpoint-root .pp-tune-al-cell {
+  position: relative;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-side-r3);
+  background: transparent;
+  color: var(--pp-text-soft);
+  cursor: pointer !important;
+}
+
+#pinpoint-root .pp-tune-al-cell::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 2px;
+  height: 2px;
+  margin: -1px 0 0 -1px;
+  border-radius: 999px;
+  background: currentColor;
+  opacity: 0.7;
+}
+
+#pinpoint-root .pp-tune-al-g {
+  position: absolute;
+  inset: 0;
+  display: none;
+  justify-content: center;
+  gap: 2px;
+  padding: 4px;
+  pointer-events: none;
+}
+
+#pinpoint-root .pp-tune-al-row .pp-tune-al-g { flex-direction: row; }
+#pinpoint-root .pp-tune-al-col .pp-tune-al-g { flex-direction: column; }
+
+#pinpoint-root .pp-tune-al-g i {
+  display: block;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+#pinpoint-root .pp-tune-al-row .pp-tune-al-g i { width: 2px; }
+#pinpoint-root .pp-tune-al-row .pp-tune-al-g i:nth-child(1) { height: 6px; }
+#pinpoint-root .pp-tune-al-row .pp-tune-al-g i:nth-child(2) { height: 12px; }
+#pinpoint-root .pp-tune-al-row .pp-tune-al-g i:nth-child(3) { height: 8px; }
+#pinpoint-root .pp-tune-al-col .pp-tune-al-g i { height: 2px; }
+#pinpoint-root .pp-tune-al-col .pp-tune-al-g i:nth-child(1) { width: 6px; }
+#pinpoint-root .pp-tune-al-col .pp-tune-al-g i:nth-child(2) { width: 12px; }
+#pinpoint-root .pp-tune-al-col .pp-tune-al-g i:nth-child(3) { width: 8px; }
+
+#pinpoint-root .pp-tune-al-on .pp-tune-al-g,
+#pinpoint-root .pp-tune-al-cell:hover .pp-tune-al-g,
+#pinpoint-root .pp-tune-al-cell:focus-visible .pp-tune-al-g {
+  display: flex;
+}
+
+#pinpoint-root .pp-tune-al-on,
+#pinpoint-root .pp-tune-al-cell:hover {
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-al-cell:hover:not(.pp-tune-al-on) .pp-tune-al-g {
+  opacity: 0.45;
+}
+
+#pinpoint-root .pp-tune-al-on::after,
+#pinpoint-root .pp-tune-al-cell:hover::after,
+#pinpoint-root .pp-tune-al-cell:focus-visible::after {
+  display: none;
+}
+
+/* Space between: one bar per cell along the active line. */
+#pinpoint-root .pp-tune-al-dist .pp-tune-al-g i { display: none; }
+#pinpoint-root .pp-tune-al-dist .pp-tune-al-i0 .pp-tune-al-g i:nth-child(1),
+#pinpoint-root .pp-tune-al-dist .pp-tune-al-i1 .pp-tune-al-g i:nth-child(2),
+#pinpoint-root .pp-tune-al-dist .pp-tune-al-i2 .pp-tune-al-g i:nth-child(3) { display: block; }
+
+/* Dropdown fields: native select or combobox with a caret on the right. */
+#pinpoint-root .pp-tune-field.pp-tune-selrow {
+  padding-right: 4px;
+}
+
+#pinpoint-root .pp-tune-caret {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-side-r3);
+  background: transparent;
+  color: var(--pp-text-soft);
+  pointer-events: none;
+}
+
+#pinpoint-root .pp-tune-selrow .pp-tune-caret {
+  position: absolute;
+  right: 4px;
+}
+
+#pinpoint-root .pp-tune-selrow .pp-tune-select {
+  padding-right: 24px;
+}
+
+#pinpoint-root .pp-tune-fontcell .pp-tune-field {
+  padding-right: 4px;
+}
+
+#pinpoint-root .pp-tune-caret-btn,
+#pinpoint-root .pp-tune-fontcell .pp-tune-caret {
+  pointer-events: auto;
+  cursor: pointer !important;
+}
+
+#pinpoint-root .pp-tune-caret-btn:hover,
+#pinpoint-root .pp-tune-caret-btn.pp-tune-ibtn-open,
+#pinpoint-root .pp-tune-fontcell .pp-tune-caret:hover {
+  background: color-mix(in srgb, var(--pp-text) 10%, transparent);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-fontcell .pp-tune-cb {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Paint row: [swatch HEX | opacity %] [eye] [−]. */
+#pinpoint-root .pp-tune-paintline {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+
+#pinpoint-root .pp-tune-paintline > .pp-tune-ibtn:first-of-type {
+  margin-left: 8px;
+}
+
+#pinpoint-root .pp-tune-paint {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  height: 28px;
+  border-radius: var(--pp-side-r2);
+  background: color-mix(in srgb, var(--pp-text) 7%, transparent);
+  transition: background var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-paint:hover {
+  background: color-mix(in srgb, var(--pp-text) 11%, transparent);
+}
+
+#pinpoint-root .pp-tune-paint > .pp-tune-cell {
+  min-width: 0;
+}
+
+#pinpoint-root .pp-tune-paint .pp-tune-field.pp-input-shell,
+#pinpoint-root .pp-tune-paint .pp-tune-field.pp-input-shell:hover:not(:focus-within) {
+  background: transparent;
+}
+
+#pinpoint-root .pp-tune-paint-hex {
+  flex: 1 1 auto;
+}
+
+#pinpoint-root .pp-tune-paint-alpha {
+  flex: 0 0 64px;
+}
+
+#pinpoint-root .pp-tune-paint-alpha .pp-tune-input {
+  text-align: right;
+}
+
+#pinpoint-root .pp-tune-paint-div {
+  flex-shrink: 0;
+  width: 1px;
+  height: 28px;
+  background: var(--pp-bg);
+}
+
+#pinpoint-root .pp-tune-paint-off .pp-tune-paint {
+  opacity: 0.5;
+}
+
+#pinpoint-root .pp-tune-paint-extra {
+  margin-top: -8px;
+}
+
+#pinpoint-root .pp-tune-input.pp-tune-mono {
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+}
+
+/* Floating menu (distribution, font sizes, text styles). */
+#pinpoint-root .pp-tune-menu {
+  position: fixed;
+  z-index: 2147483647 !important;
+  display: flex;
+  flex-direction: column;
+  min-width: 160px;
+  max-width: 320px;
+  max-height: 320px;
+  padding: 4px;
+  overflow-y: auto;
+  border: 1px solid var(--pp-border);
+  border-radius: var(--pp-radius-outer, 16px);
+  background: var(--pp-bg-strong, var(--pp-bg));
+  box-shadow: var(--pp-shadow);
+  scrollbar-width: thin;
+  pointer-events: auto;
+}
+
+#pinpoint-root .pp-tune-menu-title {
+  padding: 8px 8px 4px;
+  color: var(--pp-text-soft);
+  font-size: var(--pp-type-caption-size);
+  line-height: 16px;
+}
+
+#pinpoint-root .pp-tune-menu-item {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 8px;
+  height: 28px;
+  padding: 0 8px 0 4px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--pp-text);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: 1;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer !important;
+}
+
+#pinpoint-root .pp-tune-menu-item:hover,
+#pinpoint-root .pp-tune-menu-item:focus-visible {
+  background: color-mix(in srgb, var(--pp-text) 10%, transparent);
+  outline: none !important;
+}
+
+#pinpoint-root .pp-tune-menu-check {
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+}
+
+#pinpoint-root .pp-tune-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#pinpoint-root .pp-tune-menu-hint {
+  color: var(--pp-text-soft);
+  font-family: var(--pp-font-mono) !important;
+  font-feature-settings: var(--pp-ot-mono);
+}
+
+#pinpoint-root .pp-tune-paint-alpha {
+  flex: 0 0 72px;
+}
+
+#pinpoint-root .pp-tune-paint-alpha .pp-tune-field.pp-input-shell {
+  gap: 4px;
+  padding: 0 8px 0 4px;
+}
+
+#pinpoint-root .pp-tune-paint-alpha .pp-tune-unit {
+  min-width: 0;
+  padding: 0;
+}
+
+#pinpoint-root .pp-tune-alcell + .pp-tune-stack,
+#pinpoint-root .pp-tune-check {
+  padding-left: 0;
+}
+
+#pinpoint-root .pp-tune-check:hover {
+  background: transparent;
 }

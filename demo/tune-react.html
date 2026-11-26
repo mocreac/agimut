@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Agimut Tune React test</title>
+<style>
+  :root { --gap: 12px; --pad: 16px; --radius: 10px; --brand: #0f766e; }
+  body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #f6f7f8; color: #111827; }
+  #root { max-width: 720px; margin: 40px auto; padding: 0 16px; }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" crossorigin></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    // Plain createElement (no JSX build). Inline styles are React-managed so
+    // Tune's !important previews must survive re-renders.
+    var h = React.createElement;
+
+    function Badge(props) {
+      return h('span', { style: { padding: '2px 8px', borderRadius: 999, background: '#ccfbf1', color: '#115e59', fontSize: 12 } }, props.children);
+    }
+
+    function ProductCard(props) {
+      return h('article', { className: 'product-card', style: { background: '#fff', padding: 'var(--pad)', borderRadius: 'var(--radius)', display: 'flex', flexDirection: 'column', gap: 'var(--gap)', boxShadow: '0 1px 3px rgba(0,0,0,.08)' } },
+        h('div', { style: { display: 'flex', justifyContent: 'space-between', alignItems: 'center' } },
+          h('h2', { style: { margin: 0, fontSize: 18 } }, props.title),
+          h(Badge, null, props.tag)),
+        h('p', { style: { margin: 0, color: '#4b5563' } }, props.body),
+        h('button', { onClick: props.onBuy, style: { alignSelf: 'flex-start', padding: '8px 14px', border: 0, borderRadius: 8, background: 'var(--brand)', color: '#fff', font: 'inherit', cursor: 'pointer' } }, 'Buy (' + props.count + ')'));
+    }
+
+    function App() {
+      var s = React.useState(0);
+      // Re-render every 2s to prove previews survive React updates.
+      React.useEffect(function () {
+        var t = setInterval(function () { s[1](function (n) { return n + 1; }); }, 2000);
+        return function () { clearInterval(t); };
+      }, []);
+      return h('div', { style: { display: 'grid', gap: 16 } },
+        h('h1', { style: { fontSize: 24, margin: '0 0 8px' } }, 'React test (tick ' + s[0] + ')'),
+        h(ProductCard, { title: 'Desk lamp', tag: 'New', body: 'A warm, dimmable lamp.', count: s[0], onBuy: function () { alert('React onClick fired'); } }),
+        h(ProductCard, { title: 'Notebook', tag: 'Sale', body: 'Dot grid, 120 pages.', count: s[0], onBuy: function () { alert('React onClick fired'); } }));
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(h(App));
+  </script>
+</body>
+</html>

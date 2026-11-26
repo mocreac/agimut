@@ -1,7 +1,13 @@
 (function () {
   var toggle = document.getElementById('toggle');
+  var versionBadge = document.getElementById('version-badge');
+  if (versionBadge && typeof chrome !== 'undefined' && chrome.runtime && chrome.runtime.getManifest) {
+    try { versionBadge.textContent = 'v' + chrome.runtime.getManifest().version; } catch (e) {}
+  }
   var devToggle = document.getElementById('devonly');
   var themeToggle = document.getElementById('theme-toggle');
+  var keyNavToggle = document.getElementById('keynav-toggle');
+  var clearCopyToggle = document.getElementById('clearcopy-toggle');
   var siteEl = document.getElementById('site');
   var row = document.querySelector('.row');
   var positionGroup = document.getElementById('position-group');
@@ -72,12 +78,37 @@
     chrome.tabs.create({ url: url });
   }
 
-  chrome.storage.local.get(['disabledHosts', 'devOnly', 'theme', 'toolbarPosition'], function (data) {
+  var accentButtons = Array.prototype.slice.call(document.querySelectorAll('.accent-swatch'));
+  function applyAccent(hex) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) hex = '#f57a00';
+    document.body.style.setProperty('--accent', hex);
+    document.body.style.setProperty('--accent-soft', 'color-mix(in srgb, ' + hex + ' 12%, transparent)');
+    accentButtons.forEach(function (b) {
+      var on = b.getAttribute('data-accent') === hex;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-checked', on ? 'true' : 'false');
+    });
+  }
+  accentButtons.forEach(function (b) {
+    b.setAttribute('role', 'radio');
+    b.addEventListener('click', function () {
+      var hex = b.getAttribute('data-accent');
+      applyAccent(hex);
+      chrome.storage.local.set({ accentColor: hex }, function () {
+        sendToActiveTab({ type: 'agimut-settings', accentColor: hex });
+      });
+    });
+  });
+
+  chrome.storage.local.get(['disabledHosts', 'devOnly', 'theme', 'accentColor', 'toolbarPosition', 'keyNavEnabled', 'clearAfterCopy'], function (data) {
+    applyAccent(data.accentColor);
     var hasStoredTheme = data.theme === 'light' || data.theme === 'dark';
     theme = data.theme === 'light' ? 'light' : 'dark';
     toolbarPosition = normalizeToolbarPosition(data.toolbarPosition);
     applyTheme(theme);
     themeToggle.checked = theme === 'dark';
+    if (keyNavToggle) keyNavToggle.checked = data.keyNavEnabled !== undefined ? !!data.keyNavEnabled : true;
+    if (clearCopyToggle) clearCopyToggle.checked = !!data.clearAfterCopy;
     setActive(positionButtons, 'data-position-value', toolbarPosition);
 
     if (!hasStoredTheme) {
@@ -188,6 +219,30 @@
       });
     });
   });
+
+  if (keyNavToggle) {
+    keyNavToggle.addEventListener('change', function () {
+      var keyNavEnabled = keyNavToggle.checked;
+      chrome.storage.local.set({ keyNavEnabled: keyNavEnabled }, function () {
+        sendToActiveTab({
+          type: 'agimut-settings',
+          keyNavEnabled: keyNavEnabled,
+        });
+      });
+    });
+  }
+
+  if (clearCopyToggle) {
+    clearCopyToggle.addEventListener('change', function () {
+      var clearAfterCopy = clearCopyToggle.checked;
+      chrome.storage.local.set({ clearAfterCopy: clearAfterCopy }, function () {
+        sendToActiveTab({
+          type: 'agimut-settings',
+          clearAfterCopy: clearAfterCopy,
+        });
+      });
+    });
+  }
 
   positionButtons.forEach(function (button) {
     button.addEventListener('click', function () {

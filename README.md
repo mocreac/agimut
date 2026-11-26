@@ -102,7 +102,6 @@ Annotations persist per page and restore on reload. Hash-only changes keep the c
 
 | Key | Action |
 |---|---|
-| **V** | Cursor: no tool on |
 | **C** | Toggle comment mode |
 | **T** | Toggle Tune (live style editing) |
 | **A** | Copy all annotations |
@@ -115,7 +114,7 @@ Annotations persist per page and restore on reload. Hash-only changes keep the c
 
 While Agimut is open it shows one sidebar: the inspector on top, all toolbar buttons pinned at the bottom. Drag it by its header (or the footer's empty area) and it snaps to the nearest left or right edge. The chevron collapses it to the toolbar row; the up arrow in the footer expands it again. Position and collapsed state are remembered.
 
-Agimut opens with no tool on (cursor mode, **V**), so the page stays fully usable. **T** turns on Tune (design mode): clicking an element inspects it, double-clicking text edits it in place.
+Agimut opens with no tool active, so your cursor works normally until you pick a tool (and toggling any active tool off returns to normal cursor). **T** toggles Tune (design mode): clicking an element inspects it, double-clicking text edits it in place.
 
 - **Spacing:** padding and margin (linked or per side), gap for flex and grid, with a box-model overlay while you edit
 - **Size, layout, typography, appearance:** width/height/min/max, display, direction, align, justify, wrap, grid columns, font size/weight, line height, letter spacing, alignment, color, fill, radius, border, opacity, shadow

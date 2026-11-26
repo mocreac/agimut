@@ -11,11 +11,13 @@ import PHOSPHOR from 'virtual:phosphor';
 
 export const ICONS = {
   // footer toolbar
-  comment: 'chat-circle',
+  comment: 'chat-centered-text',
   draw: 'pencil-simple',
   cursor: 'cursor',
-  design: 'selection',
-  freeze: 'pause',
+  design: 'compass-tool',
+  xray: 'scan',
+  freeze: 'pause-circle',
+  eraser: 'eraser',
   send: 'paper-plane-tilt',
   copy: 'copy',
   trash: 'trash',
@@ -62,6 +64,7 @@ export const ICONS = {
   leading: 'arrows-out-line-vertical',
   tracking: 'arrows-out-line-horizontal',
   strokeW: 'selection',
+  selectMatching: 'selection-all',
   shadow: 'selection-background',
   flowBlock: 'square',
   flowRow: 'arrow-right',
@@ -76,6 +79,9 @@ export const ICONS = {
   'align-center-vertical': 'align-center-vertical',
   'align-left': 'align-left',
   'align-top': 'align-top',
+  'align-right': 'align-right',
+  'align-bottom': 'align-bottom',
+  search: 'magnifying-glass',
   'arrow-bend-down-right': 'arrow-bend-down-right',
   'arrow-elbow-down-left': 'arrow-elbow-down-left',
   'arrows-clockwise': 'arrows-clockwise',
@@ -86,6 +92,23 @@ export const ICONS = {
   rows: 'rows',
   'rows-plus-bottom': 'rows-plus-bottom',
   'stack-simple': 'stack-simple',
+  // Design mode: Figma-style Auto layout / Typography / Appearance / Fill / Stroke
+  'grid-four': 'grid-four',
+  'arrows-in-line-vertical': 'arrows-in-line-vertical',
+  'arrow-line-left': 'arrow-line-left',
+  'arrow-line-up': 'arrow-line-up',
+  'arrow-line-right': 'arrow-line-right',
+  'arrow-line-down': 'arrow-line-down',
+  'arrow-line-up-left': 'arrow-line-up-left',
+  'arrow-line-up-right': 'arrow-line-up-right',
+  'arrow-line-down-left': 'arrow-line-down-left',
+  'arrow-line-down-right': 'arrow-line-down-right',
+  eye: 'eye',
+  'eye-slash': 'eye-slash',
+  drop: 'drop',
+  checkerboard: 'checkerboard',
+  'circles-four': 'circles-four',
+  list: 'list',
 };
 
 export const DEFAULT_SIZE = 16;

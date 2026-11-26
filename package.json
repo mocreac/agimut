@@ -4,7 +4,7 @@
   "description": "Build for the vendored UI layer (UI SDK web components + Phosphor icons). content.js and tune.js are not bundled.",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "check": "node --check content.js && node --check tune.js && node --check popup.js && node --check background.js && node --check dist/agimut-ui.js"
+    "check": "node --check content.js && node --check tune.js && node --check xray.js && node --check popup.js && node --check background.js && node --check dist/agimut-ui.js"
   },
   "devDependencies": {
     "@phosphor-icons/core": "2.1.1",

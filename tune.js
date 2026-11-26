@@ -27,7 +27,8 @@
   /* ── state ─────────────────────────────────────────────── */
   var S = {
     on: false,          // Tune mode active (click targets elements)
-    sel: null,          // selected element
+    sel: null,          // selected element (primary: the panel shows its values)
+    multi: [],          // further selected elements (Shift/Cmd/Ctrl+click, select matching)
     items: [],          // [{ el, selector, html, text, component, hint, cls, props: { prop: { from, to } }, orphaned }]
     undo: [],           // snapshots before each edit gesture
     redo: [],
@@ -100,10 +101,57 @@
     flowCol: ic('flowCol', 14),
     flowWrap: ic('flowWrap', 14),
     flowGrid: ic('flowGrid', 14),
+    stack: ic('rows', 14),
+    rows: ic('rows', 12),
+    search: ic('search', 14),
+    check: ic('check', 12),
+    alignStart: ic('align-left', 12),
+    alignMid: ic('align-center-horizontal', 12),
+    alignEnd: ic('align-right', 12),
     alignLeft: ic('alignLeft', 14),
     alignCenter: ic('alignCenter', 14),
     alignRight: ic('alignRight', 14),
     alignJustify: ic('alignJustify', 14),
+    // Figma-style panel (Auto layout / Typography / Appearance / Fill / Stroke)
+    plusH: ic('plus', 14),
+    minusH: ic('minus', 14),
+    dirCol: ic('flowCol', 14),
+    dirRow: ic('flowRow', 14),
+    dirWrap: ic('flowWrap', 14),
+    dirGrid: ic('grid-four', 14),
+    gapH: ic('arrows-in-line-horizontal', 14),
+    gapV: ic('arrows-in-line-vertical', 14),
+    more: ic('more', 14),
+    sidesH: ic('sides', 14),
+    padH: ic('padX', 14),
+    padV: ic('padY', 14),
+    padL: ic('arrow-line-left', 14),
+    padT: ic('arrow-line-up', 14),
+    padR: ic('arrow-line-right', 14),
+    padB: ic('arrow-line-down', 14),
+    rTL: ic('arrow-line-up-left', 14),
+    rTR: ic('arrow-line-up-right', 14),
+    rBL: ic('arrow-line-down-left', 14),
+    rBR: ic('arrow-line-down-right', 14),
+    eye: ic('eye', 14),
+    eyeOff: ic('eye-slash', 14),
+    drop: ic('drop', 14),
+    checker: ic('checkerboard', 14),
+    radiusL: ic('radius', 14),
+    styles: ic('circles-four', 14),
+    sliders: ic('settings', 14),
+    weightL: ic('list', 14),
+    leadingL: ic('leading', 14),
+    trackingL: ic('tracking', 14),
+    sizeL: ic('fontSize', 14),
+    vTop: ic('align-top', 14),
+    vMid: ic('align-center-vertical', 14),
+    vBot: ic('align-bottom', 14),
+    caretS: ic('caret', 12),
+    checkS: ic('check', 14),
+    shadowL: ic('shadow', 14),
+    colsL: ic('cols', 14),
+    rowsL: ic('rows', 14),
   };
 
   function esc(t) {
@@ -436,9 +484,9 @@
       var o = Math.round(parseFloat(v) * 100);
       return isFinite(o) ? (o % 5 === 0 ? 'opacity-' + o : twArbitrary('opacity', v)) : '';
     }
-    if (prop === 'grid-template-columns') {
+    if (prop === 'grid-template-columns' || prop === 'grid-template-rows') {
       var m = /^repeat\((\d+),\s*minmax\(0,\s*1fr\)\)$/.exec(v);
-      return m ? 'grid-cols-' + m[1] : '';
+      return m ? (prop === 'grid-template-columns' ? 'grid-cols-' : 'grid-rows-') + m[1] : '';
     }
     if (prop === 'box-shadow') {
       if (v === 'none') return 'shadow-none';
@@ -561,14 +609,24 @@
 
   // Live value write. Records the computed value before the first change of a
   // property; drops the change again when the result equals the original.
+  // Multi-select: a write on the primary selection goes to every selected
+  // element (each keeps its own "from").
+  function others(node) { return node === S.sel && !S.noFan ? S.multi.filter(function (n) { return n.isConnected; }) : []; }
+  function allSel() { return S.sel ? [S.sel].concat(S.multi) : []; }
+
   function setValue(node, prop, value) {
+    others(node).forEach(function (n) { setValue1(n, prop, value); });
+    setValue1(node, prop, value);
+  }
+
+  function setValue1(node, prop, value) {
     var it = ensureItem(node);
     if (!it.props[prop]) it.props[prop] = { from: readComputed(node, prop), to: value };
     it.props[prop].to = value;
     applyProp(node, prop, value);
     // A border width only renders with a border style.
     if (prop === 'border-width' && parseFloat(value) > 0 && readComputed(node, 'border-style') === 'none') {
-      setValue(node, 'border-style', 'solid');
+      setValue1(node, 'border-style', 'solid');
     }
     if (it.props[prop].from !== '' && readComputed(node, prop) === it.props[prop].from && !/var\(/.test(value)) {
       // Same rendered value as before: not a change.
@@ -580,6 +638,11 @@
   }
 
   function resetProp(node, prop) {
+    others(node).forEach(function (n) { resetProp1(n, prop); });
+    resetProp1(node, prop);
+  }
+
+  function resetProp1(node, prop) {
     var it = itemFor(node);
     if (!it || !it.props[prop]) return;
     revertProp(node, prop);
@@ -774,6 +837,11 @@
 
   // Commit a text value for one node of an element (history is the caller's).
   function setText(node, k, value) {
+    others(node).forEach(function (n) { setText1(n, k, value); });
+    setText1(node, k, value);
+  }
+
+  function setText1(node, k, value) {
     value = String(value).slice(0, TEXT_MAX);
     var it = ensureItem(node);
     it.texts = it.texts || {};
@@ -792,6 +860,11 @@
   }
 
   function resetText(node, k) {
+    others(node).forEach(function (n) { resetText1(n, k); });
+    resetText1(node, k);
+  }
+
+  function resetText1(node, k) {
     var it = itemFor(node);
     if (!it || !it.texts || !it.texts[String(k)]) return;
     revertText(node, k, null);
@@ -864,6 +937,8 @@
     endTextEdit();
     var e = target.el;
     if (S.sel !== e) select(e);
+    // Text editing is single-element: the rest of a multi-selection drops.
+    if (S.multi.length) { S.multi = []; renderPanel(); updateGeometry(); }
     var k = target.node;
     var host = e;
     var wrap = null;
@@ -957,7 +1032,7 @@
     selBox.classList.remove('pp-tune-sel-editing');
     if (!discard && t.el.isConnected && value !== t.start) {
       beginEdit();
-      setText(t.el, t.node, value);
+      setText1(t.el, t.node, value);
       afterChange();
     } else {
       updateGeometry();
@@ -1076,6 +1151,8 @@
     loadSnapshot(from.pop());
     S.editKey = '';
     afterChange(true);
+    // Structure (auto layout on/off, direction, stroke kind) can change.
+    if (S.sel) renderPanel();
     return true;
   }
 
@@ -1196,12 +1273,34 @@
     return roundCss(v);
   }
 
+  // Tag + classes of an exported item (from its html), for grouping.
+  function sigItem(it) {
+    var m = /^<([a-z0-9-]+)/i.exec(it.html || '');
+    return (m ? m[1].toLowerCase() : '') + '|' + String(it.cls || '').trim().split(/\s+/).sort().join(' ');
+  }
+
   function exportLines() {
     var list = S.items.filter(function (it) { return changedCount(it); });
     if (!list.length) return [];
     var lines = ['Design changes (previewed live in the browser with Agimut design mode, not saved to source):'];
     var anyText = false;
-    list.forEach(function (it, i) {
+    // Elements edited together (multi-select) with identical changes export
+    // as one change on N elements, listing each selector.
+    var groups = [], byKey = {};
+    list.forEach(function (it) {
+      var key = JSON.stringify([sigItem(it), it.removed, it.props, it.texts || {}]);
+      if (byKey[key]) byKey[key].push(it);
+      else { byKey[key] = [it]; groups.push(byKey[key]); }
+    });
+    groups.forEach(function (grp) {
+      grp.sort(function (a, b) {
+        if (!a.el || !b.el || a === b) return 0;
+        var pos = a.el.compareDocumentPosition(b.el);
+        return pos & 4 ? -1 : pos & 2 ? 1 : 0;
+      });
+    });
+    groups.forEach(function (grp, i) {
+      var it = grp[0];
       if (it.el && it.el.isConnected) {
         var fresh = describe(it.el);
         it.html = fresh.html || it.html;
@@ -1209,15 +1308,18 @@
         it.hint = fresh.hint || it.hint;
         it.source = fresh.source || it.source;
       }
-      lines.push('S' + (i + 1) + '. ' + (it.html || it.selector));
+      lines.push('S' + (i + 1) + '. ' + (it.html || it.selector) + (grp.length > 1 ? '  (same change on ' + grp.length + ' elements)' : ''));
       if (it.component) lines.push('   Component: ' + it.component);
       if (it.source) lines.push('   Source: ' + it.source);
       if (it.hint) lines.push('   Framework: ' + it.hint);
-      lines.push('   Selector: ' + it.selector);
+      if (grp.length > 1) {
+        lines.push('   Selectors:');
+        grp.forEach(function (g) { lines.push('   - ' + g.selector + (g.orphaned ? '  (element not found)' : '')); });
+      } else lines.push('   Selector: ' + it.selector);
       var textKeys = it.removed ? [] : Object.keys(it.texts || {});
       // A whole-element text change already names the old copy below.
-      if (it.text && !(it.texts || {})['-1']) lines.push('   Text: ' + safe(function () { return core.quoteExportValue(it.text); }, '"' + it.text + '"'));
-      if (it.orphaned) lines.push('   Status: Element not found');
+      if (grp.length === 1 && it.text && !(it.texts || {})['-1']) lines.push('   Text: ' + safe(function () { return core.quoteExportValue(it.text); }, '"' + it.text + '"'));
+      if (it.orphaned && grp.length === 1) lines.push('   Status: Element not found');
       lines.push(it.removed ? '   Change:' : '   Changes:');
       textKeys.forEach(function (k) {
         anyText = true;
@@ -1324,7 +1426,27 @@
     }
   }
 
+  // Outlines for the further selected elements (same frame, no chips).
+  var extraBoxes = [];
+  function placeExtras() {
+    var list = S.sel && S.sel.isConnected && !TE ? S.multi.filter(function (n) { return n.isConnected; }) : [];
+    while (extraBoxes.length < list.length) {
+      var b = el('div', 'pp-tune-sel pp-tune-sel-extra pp-hidden');
+      b.setAttribute('aria-hidden', 'true');
+      root.appendChild(b);
+      extraBoxes.push(b);
+    }
+    extraBoxes.forEach(function (b, i) {
+      var n = list[i];
+      if (!n) { b.classList.add('pp-hidden'); return; }
+      var r = n.getBoundingClientRect();
+      place(b, r.left, r.top, r.width, r.height);
+      b.classList.remove('pp-hidden');
+    });
+  }
+
   function updateGeometry() {
+    placeExtras();
     var node = S.sel;
     if (!node || !node.isConnected) {
       selBox.classList.add('pp-hidden');
@@ -1334,6 +1456,7 @@
     var r = node.getBoundingClientRect();
     place(selBox, r.left, r.top, r.width, r.height);
     placeChrome(r);
+    selBox.classList.toggle('pp-tune-sel-multi', S.multi.length > 0);
     selBox.classList.remove('pp-hidden');
     boxLayer.innerHTML = '';
     var mode = S.boxMode;
@@ -1370,7 +1493,6 @@
   panel.setAttribute('aria-label', 'Design mode');
   var body = panel;
   var titleEl = SIDE.title;
-  var subEl = SIDE.sub;
   function headBtn(icon, tip, keys) {
     var b = el('button', 'pp-side-hbtn pp-tune-hbtn', icon);
     b.type = 'button';
@@ -1383,6 +1505,9 @@
   }
   // Undo is Cmd/Ctrl+Z, parent is Alt+Up or a click on the path; the header
   // keeps one button: remove element.
+  var MOD = /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2318' : 'Ctrl+';
+  var ALT = /Mac|iPhone|iPad/.test(navigator.platform) ? '\u2325' : 'Alt+';
+  var btnMatch = headBtn(ic('selectMatching', 14), 'Select matching', MOD + ALT + 'A');
   var btnRemove = headBtn(IC.trash, 'Remove element', 'Del');
 
   SIDE.body.appendChild(panel);
@@ -1399,21 +1524,24 @@
     SIDE.el.classList.toggle('pp-side-paused', !S.on);
     var on = !!S.sel;
     btnRemove.classList.toggle('pp-hidden', !on);
-    subEl.classList.toggle('pp-side-sub-link', on);
+    btnMatch.classList.toggle('pp-hidden', !on);
+    btnRemove.setAttribute('data-tip', S.multi.length ? 'Remove ' + (S.multi.length + 1) + ' elements' : 'Remove element');
     SIDE.empty.classList.toggle('pp-hidden', on);
     panel.classList.toggle('pp-hidden', !on);
+    SIDE.body.classList.toggle('pp-hidden', !on);
     if (!on) {
-      titleEl.textContent = 'Design mode';
-      subEl.textContent = S.on ? 'Nothing selected' : 'Paused while another tool is on';
-      subEl.title = '';
-      SIDE.empty.innerHTML = S.on
-        ? '<strong>Click any element</strong> to edit it, double-click text to change it.<br><kbd class="pp-key">Del</kbd> removes it, <kbd class="pp-key">\u2325</kbd><kbd class="pp-key">\u2191</kbd> selects the parent.'
-        : 'Comment or draw is on.<br>Press <strong>T</strong> for design mode.';
+      titleEl.textContent = 'Design Mode: Click an element';
+      titleEl.title = '';
+      SIDE.empty.textContent = '';
+      return;
+    }
+    if (S.multi.length) {
+      titleEl.textContent = (S.multi.length + 1) + ' selected \u00b7 ' + shortSig(S.sel);
+      titleEl.title = allSel().map(function (n) { return safe(function () { return core.buildSelector(n); }, ''); }).join('\n');
       return;
     }
     titleEl.textContent = safe(function () { return core.getDisplayName(S.sel); }, S.sel.tagName.toLowerCase());
-    subEl.textContent = safe(function () { return core.buildSelector(S.sel); }, '');
-    subEl.title = subEl.textContent;
+    titleEl.title = titleEl.textContent;
   }
 
   var UNIT_STEP = { px: 1, rem: 0.125, em: 0.01, '%': 1, '': 0.05 };
@@ -1440,6 +1568,8 @@
 
   function percentBase(node, prop) {
     if (prop === 'border-radius') return node.getBoundingClientRect().width || 1;
+    // Figma units: line height % and letter spacing % are of the font size.
+    if (prop === 'line-height' || prop === 'letter-spacing') { var cf = cs(node); return (cf && parseFloat(cf.fontSize)) || 16; }
     var p = node.parentElement;
     if (!p) return 1;
     var c = cs(p);
@@ -1464,6 +1594,7 @@
   // Text for the input: numbers shown in the field's unit, keywords as-is.
   function displayValue(f) {
     var node = S.sel;
+    if (f.display) { var dv = f.display(f); if (dv) return dv; }
     if (f.props.length > 1) {
       var vals = f.props.map(function (p) {
         var it = itemFor(node);
@@ -1472,6 +1603,15 @@
       if (vals.some(function (v) { return v !== vals[0]; })) return { mixed: true };
     }
     var v = currentValue(f);
+    if (S.multi.length && f.props.length) {
+      var p0 = f.props[0];
+      var differs = S.multi.some(function (n) {
+        if (!n.isConnected) return false;
+        var oi = itemFor(n);
+        return (oi && oi.props[p0] ? oi.props[p0].to : readComputed(n, p0)) !== v;
+      });
+      if (differs) return { mixed: true };
+    }
     if (f.kind === 'color') return { text: colorDisplay(v) };
     if (f.kind === 'font') return { text: firstFamily(v) };
     if (f.kind === 'cols') {
@@ -1485,6 +1625,7 @@
     var pl = parseLen(v);
     if (!pl) return { text: v };
     if (f.kind === 'num') return { text: fmtNum(pl.n * f.scale) };
+    if (f.emPct && pl.u === 'em' && isChanged(f)) { f.unit = '%'; return { text: fmtNum(pl.n * 100) }; }
     if (isChanged(f) && f.units.indexOf(pl.u) !== -1) {
       f.unit = pl.u;
       return { text: fmtNum(pl.n) };
@@ -1516,12 +1657,15 @@
       if (value === null) resetProp(node, p);
       else setValue(node, p, value);
     });
+    if (f.onWrite) f.onWrite(f, value);
   }
 
   function valueFromNumber(f, n) {
     if (f.min !== undefined) n = Math.max(f.min, n);
     if (f.max !== undefined) n = Math.min(f.max, n);
     n = round(n, 3);
+    if (f.toValue) return f.toValue(n);
+    if (f.emPct && f.unit === '%') return round(n / 100, 4) + 'em';
     if (f.kind === 'cols') return 'repeat(' + Math.max(1, Math.round(n)) + ', minmax(0, 1fr))';
     if (f.kind === 'num') return String(round(n / f.scale, 4));
     if (f.unit === '') return String(n);
@@ -1530,6 +1674,7 @@
 
   function commitText(f, text) {
     text = String(text).trim();
+    if (f.commit && f.commit(f, text)) return;
     if (!text) { if (isChanged(f)) { beginEdit(); writeField(f, null); afterChange(); } else refreshField(f); return; }
     var v = text;
     if (/^-?\d*\.?\d+$/.test(text)) v = valueFromNumber(f, parseFloat(text));
@@ -1564,7 +1709,7 @@
       if (!Array.prototype.some.call(f.input.options, function (o) { return o.value === v; })) {
         var o = document.createElement('option');
         o.value = v;
-        o.textContent = v;
+        o.textContent = f.optLabel ? f.optLabel(v) : v;
         f.input.appendChild(o);
       }
       f.input.value = v;
@@ -1626,6 +1771,7 @@
   function updateFields() {
     if (!S.sel) return;
     S.fields.forEach(function (f) { refreshField(f); });
+    (S.refreshers || []).forEach(function (fn) { safe(fn); });
     refreshTextRow();
     var it = itemFor(S.sel);
     if (S.sendBar && S.sendBar.el.isConnected) {
@@ -1812,67 +1958,149 @@
     f.cp.setAttribute('format', fmt.format);
     var area = f.cp.querySelector('ui-color-picker-area');
     if (area) area.classList.toggle('pp-cp-area-canvas', fmt.space === 'oklch');
-    var chans = f.cp.querySelector('.pp-cp-chans');
-    if (chans) chans.innerHTML = channelInputs(fmt);
     var text = f.cp.querySelector('.pp-cp-text');
     if (text) text.setAttribute('aria-label', fmt.label);
+    var sel = f.cp.querySelector('.pp-cp-fmt-sel');
+    if (sel && sel.value !== fmt.v) sel.value = fmt.v;
     // Re-express the current color in the new format (display only: an
     // imperative change is not written to the element).
     safe(function () { f.cp.api.setValue(f.cp.value, { reason: 'imperative' }); });
   }
 
-  function colorVarSwatches() {
-    var list = scanTokens().color;
-    if (!list.length) return '';
-    return '<div class="pp-cp-vars"><div class="pp-cp-vars-title">Page colors</div>' +
-      '<ui-color-picker-swatches class="pp-cp-swatches" aria-label="Page color variables">' +
-      list.map(function (t) {
-        var use = t.use || 'var(' + t.name + ')';
-        return '<ui-color-picker-swatch-item value="' + esc(t.v) + '" data-use="' + esc(use) + '">' +
-          '<button type="button" class="pp-cp-swatch" aria-label="' + esc(t.name) + '" data-tip="' + esc(t.name + '  ' + t.v) + '"></button>' +
-          '</ui-color-picker-swatch-item>';
-      }).join('') + '</ui-color-picker-swatches></div>';
+  function groupColorTokens(list) {
+    var map = {};
+    var order = [];
+    list.forEach(function (t) {
+      var clean = String(t.name || '').replace(/^--/, '');
+      var parts = clean.split('-');
+      var g = parts.length > 2 ? parts[0] + '-' + parts[1] : (parts.length === 2 ? parts[0] : 'Colors');
+      if (!map[g]) { map[g] = []; order.push(g); }
+      map[g].push({ name: clean, raw: t.name, v: t.v, use: t.use || 'var(' + t.name + ')' });
+    });
+    return order.map(function (g) { return { name: g, items: map[g] }; });
+  }
+
+  function renderTokenGroups(host, list, query, linkedUse) {
+    var q = (query || '').trim().toLowerCase();
+    var filtered = q ? list.filter(function (t) {
+      return t.name.toLowerCase().indexOf(q) !== -1 || t.v.toLowerCase().indexOf(q) !== -1;
+    }) : list;
+    if (!filtered.length) {
+      host.innerHTML = '<div class="pp-cp-tempty">No variables match “' + esc(query.trim()) + '”</div>';
+      return;
+    }
+    var groups = groupColorTokens(filtered);
+    host.innerHTML = groups.map(function (g) {
+      return '<div class="pp-cp-tgroup" role="group" aria-label="' + esc(g.name) + '">' +
+        '<div class="pp-cp-tgtitle">' + esc(g.name) + '</div>' +
+        '<div class="pp-cp-trows">' +
+        g.items.map(function (t) {
+          var on = linkedUse && linkedUse.trim() === t.use;
+          return '<button type="button" class="pp-cp-trow' + (on ? ' pp-cp-trow-on' : '') + '" data-use="' + esc(t.use) + '" data-val="' + esc(t.v) + '" aria-current="' + (on ? 'true' : 'false') + '">' +
+            '<span class="pp-cp-tswatch" style="background:' + esc(t.v) + '"></span>' +
+            '<span class="pp-cp-tname">' + esc(t.name) + '</span>' +
+            (on ? '<span class="pp-cp-tcheck">' + IC.check + '</span>' : '') +
+          '</button>';
+        }).join('') +
+        '</div></div>';
+    }).join('');
+  }
+
+  function colorTitle(def, f) {
+    var prop = f.props && f.props[0];
+    if (prop === 'background-color') return 'Fill';
+    if (prop === 'border-color') return 'Stroke';
+    if (prop === 'color') return 'Color';
+    return def.label || def.title || 'Color';
   }
 
   function colorField(f, def, row, insertBefore) {
     var fmt = cpFormat(S.cpFormat);
+    var title = colorTitle(def, f);
     var cp = ui('ui-color-picker', 'pp-tune-cp');
-    cp.setAttribute('aria-label', def.title || f.key);
+    cp.setAttribute('aria-label', title);
     cp.setAttribute('space', fmt.space);
     cp.setAttribute('format', fmt.format);
     cp.setAttribute('default-value', '#000000');
     cp.innerHTML =
       '<ui-popover class="pp-cp-pop">' +
-        '<ui-popover-trigger><button type="button" class="pp-tune-swatch" aria-label="Edit ' + esc(def.title || f.key) + '" data-tip="Color picker">' +
+        '<ui-popover-trigger><button type="button" class="pp-tune-swatch" aria-label="Edit ' + esc(title) + '" data-tip="Color picker">' +
           '<ui-color-picker-swatch class="pp-tune-swatch-fill"></ui-color-picker-swatch></button></ui-popover-trigger>' +
-        '<ui-popover-content class="pp-cp-panel" side="right" align="start" side-offset="12" collision-padding="12" initial-focus="none" aria-label="' + esc(def.title || f.key) + '">' +
-          '<ui-color-picker-area class="pp-cp-area' + (fmt.space === 'oklch' ? ' pp-cp-area-canvas' : '') + '">' +
-            '<ui-color-picker-area-canvas class="pp-cp-canvas"></ui-color-picker-area-canvas>' +
-            '<ui-color-picker-area-thumb class="pp-cp-thumb"></ui-color-picker-area-thumb></ui-color-picker-area>' +
-          '<div class="pp-cp-row">' +
-            '<ui-color-picker-eye-dropper><button type="button" class="pp-cp-btn" aria-label="Pick from screen" data-tip="Pick from screen">' + IC.eyedropper + '</button></ui-color-picker-eye-dropper>' +
-            '<div class="pp-cp-sliders">' +
-              '<ui-color-picker-slider class="pp-cp-slider" channel="hue"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
-              '<ui-color-picker-slider class="pp-cp-slider pp-cp-alpha" channel="alpha"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
+        '<ui-popover-content class="pp-cp-panel" side="right" align="start" side-offset="12" collision-padding="12" initial-focus="none" aria-label="' + esc(title) + '">' +
+          '<div class="pp-cp-head">' +
+            '<span class="pp-cp-title">' + esc(title) + '</span>' +
+            '<button type="button" class="pp-cp-close" aria-label="Close ' + esc(title.toLowerCase()) + '" data-tip="Close">' + IC.close + '</button>' +
+          '</div>' +
+          '<div class="pp-cp-body">' +
+            '<ui-color-picker-area class="pp-cp-area' + (fmt.space === 'oklch' ? ' pp-cp-area-canvas' : '') + '">' +
+              '<ui-color-picker-area-canvas class="pp-cp-canvas"></ui-color-picker-area-canvas>' +
+              '<ui-color-picker-area-thumb class="pp-cp-thumb"></ui-color-picker-area-thumb></ui-color-picker-area>' +
+            '<div class="pp-cp-row">' +
+              '<ui-color-picker-eye-dropper><button type="button" class="pp-cp-btn" aria-label="Pick from screen" data-tip="Pick from screen">' + IC.eyedropper + '</button></ui-color-picker-eye-dropper>' +
+              '<div class="pp-cp-sliders">' +
+                '<ui-color-picker-slider class="pp-cp-slider" channel="hue"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
+                '<ui-color-picker-slider class="pp-cp-slider pp-cp-alpha" channel="alpha"><ui-color-picker-slider-thumb class="pp-cp-sthumb"></ui-color-picker-slider-thumb></ui-color-picker-slider>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pp-cp-inputs">' +
+              '<div class="pp-cp-fmt-wrap">' +
+                '<select class="pp-cp-fmt-sel" aria-label="Color format">' +
+                  CP_FORMATS.map(function (o) {
+                    return '<option value="' + esc(o.v) + '"' + (o.v === fmt.v ? ' selected' : '') + '>' + esc(o.label) + '</option>';
+                  }).join('') +
+                '</select>' +
+                '<span class="pp-cp-fmt-caret">' + IC.chevron + '</span>' +
+              '</div>' +
+              '<div class="pp-cp-val">' +
+                '<ui-color-picker-swatch class="pp-cp-val-swatch"></ui-color-picker-swatch>' +
+                '<ui-color-picker-input><input class="pp-cp-text" spellcheck="false" autocomplete="off" aria-label="' + esc(fmt.label) + '"></ui-color-picker-input>' +
+              '</div>' +
+              '<label class="pp-cp-ch pp-cp-ch-a">' +
+                '<ui-color-picker-channel-input channel="alpha"><input class="pp-cp-ch-in" aria-label="Alpha"></ui-color-picker-channel-input>' +
+                '<span class="pp-cp-ch-l">%</span>' +
+              '</label>' +
             '</div>' +
           '</div>' +
-          '<div class="pp-cp-fmt"></div>' +
-          '<div class="pp-cp-inputs">' +
-            '<ui-color-picker-input><input class="pp-cp-text" spellcheck="false" autocomplete="off" aria-label="' + fmt.label + '"></ui-color-picker-input>' +
-            '<label class="pp-cp-ch pp-cp-ch-a"><span class="pp-cp-ch-l">A</span><ui-color-picker-channel-input channel="alpha"><input class="pp-cp-ch-in" aria-label="alpha"></ui-color-picker-channel-input></label>' +
+          '<div class="pp-cp-tokens pp-hidden">' +
+            '<label class="pp-cp-search">' +
+              '<span class="pp-cp-search-ico">' + IC.search + '</span>' +
+              '<input type="search" class="pp-cp-search-in" placeholder="Search..." aria-label="Search color variables" autocomplete="off" spellcheck="false">' +
+            '</label>' +
+            '<div class="pp-cp-tlist"></div>' +
           '</div>' +
-          '<div class="pp-cp-chans">' + channelInputs(fmt) + '</div>' +
-          colorVarSwatches() +
         '</ui-popover-content>' +
       '</ui-popover>';
     f.cp = cp;
     f.cpPop = cp.querySelector('ui-popover');
     var content = cp.querySelector('ui-popover-content');
-    var fmtSeg = segControl('Color format', CP_FORMATS.map(function (o) {
-      return { v: o.v, tip: o.label, icon: '<span class="pp-cp-fmt-l">' + o.label + '</span>' };
-    }), fmt.v, function (v) { applyFormat(f, v); }, true);
-    fmtSeg.classList.add('pp-cp-fmtseg');
-    cp.querySelector('.pp-cp-fmt').appendChild(fmtSeg);
+    var fmtSel = cp.querySelector('.pp-cp-fmt-sel');
+    var closeBtn = cp.querySelector('.pp-cp-close');
+    var tokensBox = cp.querySelector('.pp-cp-tokens');
+    var searchIn = cp.querySelector('.pp-cp-search-in');
+    var tokenListEl = cp.querySelector('.pp-cp-tlist');
+    var cachedColors = [];
+
+    fmtSel.addEventListener('change', function () { applyFormat(f, fmtSel.value); });
+    closeBtn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      safe(function () { f.cpPop.api.close(); });
+    });
+
+    function refreshTokens() {
+      cachedColors = scanTokens().color || [];
+      tokensBox.classList.toggle('pp-hidden', !cachedColors.length);
+      if (cachedColors.length) renderTokenGroups(tokenListEl, cachedColors, searchIn.value, currentValue(f));
+    }
+    searchIn.addEventListener('input', function () {
+      renderTokenGroups(tokenListEl, cachedColors, searchIn.value, currentValue(f));
+    });
+    searchIn.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && searchIn.value) {
+        e.stopPropagation();
+        searchIn.value = '';
+        renderTokenGroups(tokenListEl, cachedColors, '', currentValue(f));
+      }
+    });
 
     // Beside the sidebar, on its page side, lined up with this field.
     var trigger = cp.querySelector('.pp-tune-swatch');
@@ -1881,9 +2109,8 @@
       var tr = trigger.getBoundingClientRect();
       var right = sr.left + sr.width / 2 < window.innerWidth / 2;
       content.setAttribute('side', right ? 'right' : 'left');
-      content.setAttribute('side-offset', String(Math.round(right ? sr.right - tr.right + 10 : tr.left - sr.left + 10)));
+      content.setAttribute('side-offset', String(Math.round(right ? sr.right - tr.right + 12 : tr.left - sr.left + 12)));
     }
-    // Placement is read when the popup opens, so set it before the press.
     trigger.addEventListener('pointerdown', placePanel, true);
     trigger.addEventListener('keydown', placePanel, true);
     f.cpPop.addEventListener('openchange', function (e) {
@@ -1892,8 +2119,10 @@
         f.cpOpen = false;
         placePanel();
         syncPicker(f);
-        setSeg(fmtSeg, S.cpFormat);
+        searchIn.value = '';
+        refreshTokens();
         if (cpFormat(S.cpFormat).space !== cp.getAttribute('space')) applyFormat(f, S.cpFormat);
+        else if (fmtSel.value !== S.cpFormat) fmtSel.value = S.cpFormat;
         core.hideOverlay();
       }
       f.cpOpen = open;
@@ -1908,25 +2137,24 @@
       beginEdit();
       writeField(f, use);
       afterChange();
+      var resolved = item.getAttribute('data-val');
+      if (resolved) safe(function () { f.cp.api.setValue(resolved, { reason: 'imperative' }); });
+      refreshTokens();
     }
     cp.addEventListener('valuechange', function (e) {
       var d = e.detail || {};
       if (!S.sel || !d.value) return;
-      if (d.reason === 'item-press') {
-        var t = d.event && d.event.target;
-        pickVar(t && t.closest ? t.closest('ui-color-picker-swatch-item') : null);
-        return;
-      }
       if (d.reason === 'imperative') return;
       beginEdit('color:' + f.key);
       writeField(f, d.value);
       updateFields();
       updateGeometry();
+      if (cachedColors.length) renderTokenGroups(tokenListEl, cachedColors, searchIn.value, currentValue(f));
     });
     cp.addEventListener('valuecommit', function () { afterChange(); });
-    content.addEventListener('click', function (e) {
-      var item = e.target.closest && e.target.closest('ui-color-picker-swatch-item');
-      if (item) pickVar(item);
+    tokenListEl.addEventListener('click', function (e) {
+      var item = e.target.closest && e.target.closest('.pp-cp-trow');
+      if (item) { e.stopPropagation(); pickVar(item); }
     });
     stopClick(cp);
     row.insertBefore(cp, insertBefore);
@@ -1944,6 +2172,12 @@
       max: def.max,
       box: def.box || null,
       scale: def.scale || 1,
+      display: def.display,
+      commit: def.commit,
+      onWrite: def.onWrite,
+      toValue: def.toValue,
+      emPct: !!def.emPct,
+      optLabel: def.optLabel,
     };
     var numeric = f.kind === 'len' || f.kind === 'num' || f.kind === 'cols';
     var row = ui(numeric ? 'ui-number-input' : 'div', 'pp-tune-field pp-input-shell' + (def.full ? ' pp-tune-full' : ''));
@@ -1952,8 +2186,10 @@
     if (/</.test(def.label || '')) { label.innerHTML = def.label; label.classList.add('pp-tune-label-icon'); }
     else label.textContent = def.label || '';
     if (!def.label) label.classList.add('pp-hidden');
-    label.title = def.title || def.props.join(', ');
+    if (def.tip) label.setAttribute('data-tip', def.tip);
+    else label.title = def.title || def.props.join(', ');
     row.appendChild(label);
+    if (def.placeholder) f.placeholder = def.placeholder;
 
     if (f.kind === 'select') {
       var sel = document.createElement('select');
@@ -1961,8 +2197,8 @@
       sel.setAttribute('aria-label', def.title || f.key);
       def.options.forEach(function (v) {
         var o = document.createElement('option');
-        o.value = v;
-        o.textContent = v;
+        o.value = Array.isArray(v) ? v[0] : v;
+        o.textContent = Array.isArray(v) ? v[1] : v;
         sel.appendChild(o);
       });
       sel.addEventListener('change', function () {
@@ -1972,6 +2208,8 @@
       });
       f.input = sel;
       row.appendChild(sel);
+      row.classList.add('pp-tune-selrow');
+      row.appendChild(el('span', 'pp-tune-caret', IC.caretS));
     } else if (f.kind === 'seg') {
       row.classList.add('pp-tune-segrow');
       f.seg = segControl(def.title || f.key, def.options, '', function (v) {
@@ -2008,6 +2246,7 @@
       input.addEventListener('focus', function () { f.editing = true; input.select(); });
       input.addEventListener('input', function () { f.editing = true; });
       input.addEventListener('blur', function () {
+        if (S.rendering) { f.editing = false; return; }
         if (f.editing) { f.editing = false; commitText(f, input.value); }
       });
       input.addEventListener('keydown', function (e) {
@@ -2083,8 +2322,10 @@
     }
 
     S.fields.push(f);
-    var wrap = el('div', 'pp-tune-cell' + (def.full ? ' pp-tune-full' : ''));
+    var wrap = el('div', 'pp-tune-cell' + (def.full ? ' pp-tune-full' : '') + (def.col ? ' pp-tune-c' + def.col : '') + (def.cls ? ' ' + def.cls : ''));
     wrap.appendChild(row);
+    f.cell = wrap;
+    if (def.inputCls && f.input) f.input.classList.add(def.inputCls);
     if (f.kind !== 'select' && f.kind !== 'seg') {
       f.hintEl = el('div', 'pp-tune-hints pp-hidden');
       wrap.appendChild(f.hintEl);
@@ -2160,9 +2401,12 @@
   }
 
   function fontPicker(grid) {
-    var cell = makeField({ props: ['font-family'], label: IC.fontFamily, title: 'font-family', kind: 'font', full: true });
+    var cell = makeField({ props: ['font-family'], label: '', title: 'Font family', kind: 'font', full: true, cls: 'pp-tune-fontcell' });
     grid.appendChild(cell);
     var f = S.fields[S.fields.length - 1];
+    var fcaret = el('span', 'pp-tune-caret', IC.caretS);
+    fcaret.addEventListener('click', function (e) { e.stopPropagation(); f.input.focus(); });
+    f.row.insertBefore(fcaret, f.dot);
     var input = f.input;
     var cb = f.cb;
     var list = cb.querySelector('ui-combobox-list');
@@ -2255,7 +2499,7 @@
   function refreshVars(f) {
     var open = !!S.varsOpen[f.key];
     if (f.varsBtn) f.varsBtn.classList.toggle('pp-tune-vars-on', open);
-    var cell = f.row.parentNode;
+    var cell = f.varsHost || f.row.parentNode;
     if (!cell) return;
     var old = cell.querySelector('.pp-tune-varlist');
     if (old) old.remove();
@@ -2285,7 +2529,8 @@
     var cap = el('div', 'pp-tune-varname');
     cap.textContent = cur ? cur.name : list.length + ' color variable' + (list.length === 1 ? '' : 's');
     box.appendChild(cap);
-    f.row.insertAdjacentElement('afterend', box);
+    if (f.varsHost) f.varsHost.appendChild(box);
+    else f.row.insertAdjacentElement('afterend', box);
   }
 
   /* ── Text row (top of Typography) ──────────────────────── */
@@ -2361,6 +2606,9 @@
     if (liveValue === undefined && document.activeElement === r.input) return;
     if (liveValue !== undefined && TE && (TE.el !== r.node || TE.node !== r.k)) return;
     var v = liveValue !== undefined ? liveValue : readText(r.node, r.k);
+    var mixed = liveValue === undefined && S.multi.some(function (n) { return n.isConnected && readText(n, r.k) !== v; });
+    r.input.placeholder = mixed ? 'Mixed' : '';
+    if (mixed) { r.input.value = ''; return; }
     var shown = String(v == null ? '' : v).split('\n').join(NL);
     if (r.input.value !== shown) r.input.value = shown;
   }
@@ -2430,8 +2678,115 @@
     renderPanel();
   }
 
-  // Figma-style padding / margin: linked = horizontal + vertical pair,
-  // unlinked = four sides.
+  /* ── Figma-style property grid ─────────────────────────── */
+  // Every section is a three-column grid: two field columns and one 28px
+  // icon column (pp-tune-c1 / c2 / c3, c12 = both field columns, c123 = all).
+  // Captions sit above their field, Figma UI3 style.
+  function captions(grid, a, b) {
+    [a, b].forEach(function (t, i) {
+      if (t == null) return;
+      var c = el('div', 'pp-tune-caption pp-tune-c' + (i + 1));
+      c.textContent = t;
+      grid.appendChild(c);
+    });
+  }
+
+  function cellIn(grid, cls) {
+    var c = el('div', 'pp-tune-cell ' + cls);
+    grid.appendChild(c);
+    return c;
+  }
+
+  // Small floating menu (distribution, font sizes, text styles). One open at
+  // a time; closes on pick, Esc, outside press or panel scroll.
+  var menuEl = null;
+  function closeMenu() {
+    if (!menuEl) return;
+    var a = menuEl._anchor;
+    menuEl.remove();
+    menuEl = null;
+    if (a) a.classList.remove('pp-tune-ibtn-open');
+    document.removeEventListener('pointerdown', menuOutside, true);
+  }
+  function menuOutside(e) {
+    if (menuEl && !menuEl.contains(e.target) && !(menuEl._anchor && menuEl._anchor.contains(e.target))) closeMenu();
+  }
+  function popMenu(anchor, items, onPick, opts) {
+    opts = opts || {};
+    var same = menuEl && menuEl._anchor === anchor;
+    closeMenu();
+    if (same) return;
+    var m = el('div', 'pp-tune-menu');
+    m.setAttribute('role', 'menu');
+    if (opts.label) m.setAttribute('aria-label', opts.label);
+    m._anchor = anchor;
+    if (opts.title) {
+      var t = el('div', 'pp-tune-menu-title');
+      t.textContent = opts.title;
+      m.appendChild(t);
+    }
+    items.forEach(function (it) {
+      if (it.sep) { m.appendChild(el('div', 'pp-tune-menu-sep')); return; }
+      var b = el('button', 'pp-tune-menu-item' + (it.on ? ' pp-tune-menu-on' : ''));
+      b.type = 'button';
+      b.setAttribute('role', 'menuitemradio');
+      b.setAttribute('aria-checked', it.on ? 'true' : 'false');
+      b.innerHTML = '<span class="pp-tune-menu-check">' + (it.on ? IC.checkS : '') + '</span><span class="pp-tune-menu-label"></span>' +
+        (it.hint ? '<span class="pp-tune-menu-hint"></span>' : '');
+      b.children[1].textContent = it.label;
+      if (it.hint) b.children[2].textContent = it.hint;
+      b.addEventListener('click', function (e) { e.stopPropagation(); closeMenu(); onPick(it.value, it); });
+      m.appendChild(b);
+    });
+    m.addEventListener('keydown', function (e) {
+      e.stopPropagation();
+      var list = Array.prototype.slice.call(m.querySelectorAll('.pp-tune-menu-item'));
+      var i = list.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.preventDefault(); closeMenu(); anchor.focus(); }
+      else if (e.key === 'ArrowDown') { e.preventDefault(); (list[i + 1] || list[0]).focus(); }
+      else if (e.key === 'ArrowUp') { e.preventDefault(); (list[i - 1] || list[list.length - 1]).focus(); }
+      else if (e.key === 'Tab') closeMenu();
+    });
+    ['keyup', 'keypress', 'click'].forEach(function (t) { m.addEventListener(t, function (e) { e.stopPropagation(); }); });
+    root.appendChild(m);
+    var r = anchor.getBoundingClientRect();
+    var w = m.offsetWidth, h = m.offsetHeight;
+    var left = opts.alignRight ? r.right - w : r.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - w - 8));
+    var top = r.bottom + 4;
+    if (top + h > window.innerHeight - 8) top = Math.max(8, r.top - h - 4);
+    m.style.left = Math.round(left) + 'px';
+    m.style.top = Math.round(top) + 'px';
+    anchor.classList.add('pp-tune-ibtn-open');
+    menuEl = m;
+    document.addEventListener('pointerdown', menuOutside, true);
+    var first = m.querySelector('.pp-tune-menu-on') || m.querySelector('.pp-tune-menu-item');
+    if (first) safe(function () { first.focus({ preventScroll: true }); });
+  }
+  SIDE.body.addEventListener('scroll', closeMenu, { passive: true });
+
+  function selectCell(grid, cls, title, options, value, onChange) {
+    var cell = cellIn(grid, cls);
+    var row = el('div', 'pp-tune-field pp-input-shell pp-tune-selrow');
+    var s = document.createElement('select');
+    s.className = 'pp-tune-select';
+    s.setAttribute('aria-label', title);
+    options.forEach(function (o) {
+      var op = document.createElement('option');
+      op.value = o[0];
+      op.textContent = o[1];
+      s.appendChild(op);
+    });
+    s.value = value;
+    s.addEventListener('change', function () { onChange(s.value); });
+    row.appendChild(s);
+    row.appendChild(el('span', 'pp-tune-caret', IC.caretS));
+    cell.appendChild(row);
+    return s;
+  }
+
+  // Padding / margin, Figma style: horizontal + vertical fields and a square
+  // toggle for independent sides (left, top / right, bottom).
   function spacingGroup(grid, group, label) {
     var node = S.sel;
     var it = itemFor(node);
@@ -2440,18 +2795,28 @@
       S.linked[group] = val(group + '-left') === val(group + '-right') && val(group + '-top') === val(group + '-bottom');
     }
     var linked = S.linked[group];
-    caption(grid, label, [iconBtn(linked ? IC.link : IC.unlink, linked ? 'Edit each side' : 'Link horizontal / vertical', !linked, function () {
+    captions(grid, label);
+    var common = { units: ['px', 'rem'], min: group === 'padding' ? 0 : undefined, box: group, cls: 'pp-tune-spacing' };
+    var name = group === 'padding' ? 'padding' : 'margin';
+    var toggle = iconBtn(IC.sidesH, linked ? 'Independent ' + name : 'Horizontal / vertical ' + name, !linked, function () {
       S.linked[group] = !S.linked[group];
       renderPanel();
-    })]);
-    var common = { units: ['px', 'rem'], min: group === 'padding' ? 0 : undefined, box: group };
+    });
+    toggle.classList.add('pp-tune-c3', 'pp-tune-sq');
+    var Cap = name.charAt(0).toUpperCase() + name.slice(1);
     if (linked) {
-      grid.appendChild(makeField(Object.assign({ key: group + '-x', props: [group + '-left', group + '-right'], label: IC.padX, title: group + ' left / right' }, common)));
-      grid.appendChild(makeField(Object.assign({ key: group + '-y', props: [group + '-top', group + '-bottom'], label: IC.padY, title: group + ' top / bottom' }, common)));
+      grid.appendChild(makeField(Object.assign({ key: group + '-x', props: [group + '-left', group + '-right'], label: IC.padH, tip: 'Horizontal ' + name, title: group + '-left / ' + group + '-right', col: 1 }, common)));
+      grid.appendChild(makeField(Object.assign({ key: group + '-y', props: [group + '-top', group + '-bottom'], label: IC.padV, tip: 'Vertical ' + name, title: group + '-top / ' + group + '-bottom', col: 2 }, common)));
+      grid.appendChild(toggle);
     } else {
-      [['top', 'T'], ['right', 'R'], ['bottom', 'B'], ['left', 'L']].forEach(function (d) {
-        grid.appendChild(makeField(Object.assign({ props: [group + '-' + d[0]], label: d[1], title: group + '-' + d[0] }, common)));
-      });
+      var side = function (d, icon, col) {
+        grid.appendChild(makeField(Object.assign({ props: [group + '-' + d], label: icon, tip: d.charAt(0).toUpperCase() + d.slice(1) + ' ' + name, title: group + '-' + d, col: col }, common)));
+      };
+      side('left', IC.padL, 1);
+      side('top', IC.padT, 2);
+      grid.appendChild(toggle);
+      side('right', IC.padR, 1);
+      side('bottom', IC.padB, 2);
     }
   }
 
@@ -2474,71 +2839,682 @@
     return /column/.test(cur('flex-direction')) ? 'column' : 'row';
   }
 
-  function flowControl(grid) {
-    var wrap = el('div', 'pp-tune-cell pp-tune-full');
-    var row = el('div', 'pp-tune-field pp-tune-segrow pp-tune-flowrow pp-input-shell');
-    var inline = /^inline/.test(cur('display'));
-    // Icon over a short label, so the direction is obvious.
-    var opts = [['block', IC.flowBlock, 'Block (no auto layout)', 'Block'], ['row', IC.flowRow, 'Horizontal layout', 'Row'], ['column', IC.flowCol, 'Vertical layout', 'Column'], ['wrap', IC.flowWrap, 'Wrap', 'Wrap'], ['grid', IC.flowGrid, 'Grid', 'Grid']];
-    var seg = segControl('Layout flow', opts.map(function (o) {
-      return { v: o[0], icon: o[1] + '<span class="pp-tune-flow-label">' + o[3] + '</span>', tip: o[2], cls: 'pp-tune-flow-btn' };
-    }), flowOf(), function (v) {
-      var flex = inline ? 'inline-flex' : 'flex';
-      var m = {
-        block: { display: inline ? 'inline-block' : 'block' },
-        row: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'nowrap' },
-        column: { display: flex, 'flex-direction': 'column', 'flex-wrap': 'nowrap' },
-        wrap: { display: flex, 'flex-direction': 'row', 'flex-wrap': 'wrap' },
-        grid: { display: inline ? 'inline-grid' : 'grid' },
-      }[v];
-      // writeMany re-renders the panel: leave UI SDK's event first.
-      if (m) setTimeout(function () { writeMany(m); }, 0);
-    }, true);
-    row.appendChild(seg);
-    wrap.appendChild(row);
-    grid.appendChild(wrap);
+  function layoutModeOf() {
+    var d = cur('display');
+    if (/grid/.test(d)) return 'grid';
+    if (/flex/.test(d)) return 'stack';
+    return 'block';
   }
 
-  // 3x3 alignment grid (Figma auto layout): x / y map to justify-content /
-  // align-items, swapped for columns.
-  var ALIGN_V = ['flex-start', 'center', 'flex-end'];
-  function alignControl(grid) {
-    var flow = flowOf();
-    var col = flow === 'column';
-    var isGridFlow = flow === 'grid';
-    var xProp = isGridFlow ? 'justify-items' : (col ? 'align-items' : 'justify-content');
-    var yProp = isGridFlow ? 'align-items' : (col ? 'justify-content' : 'align-items');
-    var idx = function (v) {
-      if (/center/.test(v)) return 1;
-      if (/end|right|bottom/.test(v)) return 2;
-      return 0;
-    };
-    var cx = idx(cur(xProp)), cy = idx(cur(yProp));
-    var box = el('div', 'pp-tune-align pp-input-shell');
+  /* ── Auto layout ───────────────────────────────────────── */
+  // Figma auto layout mapped to CSS: + / − = display flex / block; direction
+  // vertical / horizontal / wrap / grid; the 3x3 box = justify-content +
+  // align-items (swapped for columns; justify-items + align-items in grid);
+  // gap "Auto" = justify-content: space-between.
+  var FLEXPOS = ['flex-start', 'center', 'flex-end'];
+  var GRIDPOS = ['start', 'center', 'end'];
+  var packMem = new WeakMap();
+
+  function axisPos(v) {
+    v = String(v || '');
+    if (/center/.test(v)) return 1;
+    if (/end|right|bottom/.test(v)) return 2;
+    return 0;
+  }
+
+  function isDistributed(jc) { return /^space-/.test(jc || cur('justify-content')); }
+
+  function toggleAuto(on) {
+    var inl = /^inline/.test(cur('display'));
+    if (on) {
+      writeMany({ display: inl ? 'inline-flex' : 'flex', 'flex-direction': 'row', 'flex-wrap': 'nowrap' });
+      return;
+    }
+    var it = itemFor(S.sel);
+    var d = it && it.props.display;
+    var m = { 'flex-direction': null, 'flex-wrap': null, 'justify-content': null, 'align-items': null, 'justify-items': null, 'grid-template-columns': null, 'grid-template-rows': null };
+    // Auto layout added here: drop it again; else the page's own flex/grid becomes block.
+    if (d && !/flex|grid/.test(d.from)) m.display = null;
+    else m.display = inl ? 'inline-block' : 'block';
+    writeMany(m);
+  }
+
+  function setDirection(v) {
+    var inl = /^inline/.test(cur('display'));
+    var it = itemFor(S.sel);
+    var m;
+    if (v === 'grid') {
+      m = { display: inl ? 'inline-grid' : 'grid' };
+      if (cur('grid-template-columns') === 'none') m['grid-template-columns'] = 'repeat(2, minmax(0, 1fr))';
+    } else {
+      m = { display: inl ? 'inline-flex' : 'flex', 'flex-direction': v === 'column' ? 'column' : 'row', 'flex-wrap': v === 'wrap' ? 'wrap' : 'nowrap' };
+      if (it && it.props['grid-template-columns']) m['grid-template-columns'] = null;
+      if (it && it.props['justify-items']) m['justify-items'] = null;
+    }
+    writeMany(m);
+  }
+
+  function directionControl(grid) {
+    var cell = cellIn(grid, 'pp-tune-c12');
+    var row = el('div', 'pp-tune-field pp-tune-segrow pp-tune-segbox pp-tune-dir pp-input-shell');
+    var seg = segControl('Direction', [
+      { v: 'column', icon: IC.dirCol, tip: 'Vertical layout' },
+      { v: 'row', icon: IC.dirRow, tip: 'Horizontal layout' },
+      { v: 'wrap', icon: IC.dirWrap, tip: 'Wrap' },
+      { v: 'grid', icon: IC.dirGrid, tip: 'Grid' },
+    ], flowOf(), function (v) { setTimeout(function () { setDirection(v); }, 0); });
+    row.appendChild(seg);
+    cell.appendChild(row);
+  }
+
+  function alignState() {
+    if (layoutModeOf() === 'grid') return { grid: true, col: false, dist: false, x: axisPos(cur('justify-items')), y: axisPos(cur('align-items')) };
+    var col = flowOf() === 'column';
+    var jc = cur('justify-content');
+    var main = axisPos(jc), cross = axisPos(cur('align-items'));
+    return { col: col, dist: isDistributed(jc), x: col ? cross : main, y: col ? main : cross };
+  }
+
+  function pickAlign(x, y) {
+    var st = alignState();
+    if (st.grid) { writeMany({ 'justify-items': GRIDPOS[x], 'align-items': GRIDPOS[y] }); return; }
+    var m = {};
+    if (st.col) { m['align-items'] = FLEXPOS[x]; if (!st.dist) m['justify-content'] = FLEXPOS[y]; }
+    else { m['align-items'] = FLEXPOS[y]; if (!st.dist) m['justify-content'] = FLEXPOS[x]; }
+    writeMany(m);
+  }
+
+  var AL_NAMES = [['Top left', 'Top center', 'Top right'], ['Left', 'Center', 'Right'], ['Bottom left', 'Bottom center', 'Bottom right']];
+
+  // The 3x3 box. The active cell shows Figma's three bars (CSS boxes); in
+  // space-between the active line shows one bar per cell.
+  function buildAlignBox() {
+    var st = alignState();
+    var box = el('div', 'pp-tune-al pp-input-shell ' + (st.col ? 'pp-tune-al-col' : 'pp-tune-al-row') + (st.dist ? ' pp-tune-al-dist' : ''));
     box.setAttribute('role', 'group');
     box.setAttribute('aria-label', 'Alignment');
+    box._key = JSON.stringify(st);
     for (var y = 0; y < 3; y++) {
       for (var x = 0; x < 3; x++) {
-        (function (x, y) {
-          var b = el('button', 'pp-tune-align-cell' + (x === cx && y === cy ? ' pp-tune-align-on' : ''));
-          b.type = 'button';
-          var name = ['top', 'middle', 'bottom'][y] + ' ' + ['left', 'center', 'right'][x];
-          b.setAttribute('aria-label', 'Align ' + name);
-          b.setAttribute('data-tip', 'Align ' + name);
-          b.addEventListener('click', function (e) {
-            e.stopPropagation();
-            var m = {};
-            m[xProp] = isGridFlow ? ['start', 'center', 'end'][x] : ALIGN_V[x];
-            m[yProp] = isGridFlow ? ['start', 'center', 'end'][y] : ALIGN_V[y];
-            writeMany(m);
-          });
-          box.appendChild(b);
-        })(x, y);
+        var on = st.dist ? (st.col ? x === st.x : y === st.y) : (x === st.x && y === st.y);
+        var b = el('button', 'pp-tune-al-cell pp-tune-al-i' + (st.col ? y : x) + (on ? ' pp-tune-al-on' : ''));
+        b.type = 'button';
+        var tip = st.dist ? (st.col ? AL_NAMES[1][x] : AL_NAMES[y][1].replace('Center', 'Middle')) : AL_NAMES[y][x];
+        if (st.dist) tip = (st.col ? ['Left', 'Center', 'Right'][x] : ['Top', 'Middle', 'Bottom'][y]) + ' (space between)';
+        b.setAttribute('aria-label', 'Align ' + tip.toLowerCase());
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.setAttribute('data-tip', tip);
+        var g = el('span', 'pp-tune-al-g', '<i></i><i></i><i></i>');
+        g.style.alignItems = FLEXPOS[st.col ? x : y];
+        b.appendChild(g);
+        (function (cx, cy) { b.addEventListener('click', function (e) { e.stopPropagation(); pickAlign(cx, cy); }); })(x, y);
+        box.appendChild(b);
       }
     }
-    var wrap = el('div', 'pp-tune-cell pp-tune-align-cellwrap');
-    wrap.appendChild(box);
-    grid.appendChild(wrap);
+    return box;
+  }
+
+  function setDistribution(v) {
+    var node = S.sel;
+    var jc = cur('justify-content');
+    if (v === 'packed') {
+      if (isDistributed(jc)) writeMany({ 'justify-content': packMem.get(node) || 'flex-start' });
+      return;
+    }
+    if (!isDistributed(jc)) packMem.set(node, jc);
+    writeMany({ 'justify-content': v });
+  }
+
+  function alignControl(grid) {
+    var cell = cellIn(grid, 'pp-tune-c1 pp-tune-alcell');
+    var box = buildAlignBox();
+    cell.appendChild(box);
+    if (layoutModeOf() !== 'grid') {
+      var more = iconBtn(IC.more, 'Distribution', undefined, function () {
+        var jc = cur('justify-content');
+        var d = isDistributed(jc) ? jc : 'packed';
+        popMenu(more, [
+          { value: 'packed', label: 'Packed', on: d === 'packed' },
+          { value: 'space-between', label: 'Space between', on: d === 'space-between' },
+          { value: 'space-around', label: 'Space around', on: d === 'space-around' },
+          { value: 'space-evenly', label: 'Space evenly', on: d === 'space-evenly' },
+        ], setDistribution, { label: 'Distribution', title: 'Spacing mode' });
+      });
+      more.classList.add('pp-tune-sq');
+      cell.appendChild(more);
+    }
+    S.refreshers.push(function () {
+      if (!box.isConnected) return;
+      var st = JSON.stringify(alignState());
+      if (st === box._key) return;
+      var n = buildAlignBox();
+      box.replaceWith(n);
+      box = n;
+    });
+  }
+
+  // Gap ("spacing between items"); the main-axis gap can be Auto.
+  function gapField(host, props, icon, tip, main) {
+    var def = { props: props, label: icon, tip: tip, title: props.join(' / '), units: ['px', 'rem'], min: 0, box: 'gap', cls: 'pp-tune-gap', placeholder: 'Auto' };
+    if (main) {
+      def.display = function () { return isDistributed() ? { text: 'Auto' } : null; };
+      def.commit = function (f, text) {
+        if (!/^auto$/i.test(text)) return false;
+        if (!isDistributed()) {
+          beginEdit();
+          packMem.set(S.sel, cur('justify-content'));
+          setValue(S.sel, 'justify-content', 'space-between');
+          afterChange();
+        } else refreshField(f);
+        return true;
+      };
+      // A number returns the distribution to packed.
+      def.onWrite = function (f, value) {
+        if (value !== null && isDistributed()) setValue(S.sel, 'justify-content', packMem.get(S.sel) || 'flex-start');
+      };
+    }
+    host.appendChild(makeField(def));
+  }
+
+  function autoLayoutSection() {
+    var auto = layoutModeOf() !== 'block';
+    var btn = iconBtn(auto ? IC.minusH : IC.plusH, auto ? 'Remove auto layout' : 'Add auto layout', undefined, function () { toggleAuto(!auto); });
+    var g = section('layout', 'Auto layout', [btn]);
+    if (auto) {
+      var mode = layoutModeOf(), fl = flowOf();
+      directionControl(g);
+      captions(g, 'Alignment', 'Gap');
+      alignControl(g);
+      var gaps = cellIn(g, 'pp-tune-c2 pp-tune-stack');
+      if (mode === 'grid') {
+        gapField(gaps, ['column-gap'], IC.gapH, 'Horizontal gap', false);
+        gapField(gaps, ['row-gap'], IC.gapV, 'Vertical gap', false);
+        captions(g, 'Columns', 'Rows');
+        g.appendChild(makeField({ props: ['grid-template-columns'], key: 'grid-template-columns', label: IC.colsL, tip: 'Columns', title: 'grid-template-columns', kind: 'cols', step: 1, min: 1, col: 1 }));
+        g.appendChild(makeField({ props: ['grid-template-rows'], key: 'grid-template-rows', label: IC.rowsL, tip: 'Rows', title: 'grid-template-rows', kind: 'cols', step: 1, min: 1, col: 2 }));
+      } else if (fl === 'wrap') {
+        gapField(gaps, ['column-gap'], IC.gapH, 'Horizontal gap between items', true);
+        gapField(gaps, ['row-gap'], IC.gapV, 'Vertical gap between rows', false);
+      } else {
+        gapField(gaps, ['gap'], fl === 'column' ? IC.gapV : IC.gapH, 'Spacing between items', true);
+      }
+    }
+    spacingGroup(g, 'padding', 'Padding');
+    spacingGroup(g, 'margin', 'Margin');
+    clipControl(g, true);
+  }
+
+  /* ── Typography helpers ────────────────────────────────── */
+  var WEIGHTS = { 100: 'Thin', 200: 'Extra Light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semi Bold', 700: 'Bold', 800: 'Extra Bold', 900: 'Black' };
+  function weightName(v) {
+    if (v === 'normal') v = '400';
+    if (v === 'bold') v = '700';
+    return WEIGHTS[v] ? WEIGHTS[v] : String(v);
+  }
+
+  // The family's Google Fonts weights when known, else the full scale.
+  function fontWeights() {
+    var all = [100, 200, 300, 400, 500, 600, 700, 800, 900];
+    var e = GF.byName[firstFamily(cur('font-family'))];
+    if (!e) return all;
+    var m = /wght@([\d.;]+)/.exec(e[2] || '');
+    if (!m) return [400];
+    var r = /^(\d+)\.\.(\d+)$/.exec(m[1]);
+    if (r) return all.filter(function (w) { return w >= +r[1] && w <= +r[2]; });
+    var l = m[1].split(';').map(Number).filter(function (w) { return WEIGHTS[w]; });
+    return l.length ? l : all;
+  }
+
+  var FONT_SIZES = [10, 11, 12, 13, 14, 16, 18, 20, 24, 28, 32, 36, 40, 48, 64, 72, 96];
+
+  // Vertical text alignment: flex -> align-items (row) / justify-content
+  // (column); table-cell / inline -> vertical-align; a block with free height
+  // and only text becomes a flex column; anything else is disabled.
+  function vAlignMode() {
+    var node = S.sel;
+    var d = cur('display');
+    if (/flex/.test(d)) return /column/.test(cur('flex-direction')) ? 'jc' : 'ai';
+    if (/grid/.test(d)) return 'ai';
+    if (/table-cell|^inline/.test(d)) return 'va';
+    if (!/^(block|flow-root|list-item)$/.test(d)) return null;
+    if (node.children.length && !isPureText(node)) return null;
+    var c = cs(node);
+    var inner = node.clientHeight - (parseFloat(c.paddingTop) || 0) - (parseFloat(c.paddingBottom) || 0);
+    var h = safe(function () { var r = document.createRange(); r.selectNodeContents(node); return r.getBoundingClientRect().height; }, inner);
+    return inner - h > 2 ? 'make' : null;
+  }
+
+  var VNAMES = ['top', 'middle', 'bottom'];
+  function vAlignValue(mode) {
+    if (mode === 'ai') return VNAMES[axisPos(cur('align-items'))];
+    if (mode === 'jc') return VNAMES[axisPos(cur('justify-content'))];
+    if (mode === 'va') { var v = cur('vertical-align'); return VNAMES.indexOf(v) !== -1 ? v : null; }
+    return null;
+  }
+
+  function setVAlign(mode, v) {
+    var i = VNAMES.indexOf(v);
+    if (i < 0) return;
+    if (mode === 'ai') writeMany({ 'align-items': FLEXPOS[i] });
+    else if (mode === 'jc') writeMany({ 'justify-content': FLEXPOS[i] });
+    else if (mode === 'va') writeMany({ 'vertical-align': v });
+    else if (mode === 'make') writeMany({ display: 'flex', 'flex-direction': 'column', 'justify-content': FLEXPOS[i] });
+  }
+
+  function vAlignCell(grid) {
+    var mode = vAlignMode();
+    var cell = cellIn(grid, 'pp-tune-c2');
+    var row = el('div', 'pp-tune-field pp-tune-segrow pp-tune-segbox pp-input-shell' + (mode ? '' : ' pp-tune-disabled'));
+    if (!mode) row.setAttribute('data-tip', 'Vertical alignment needs flex, table-cell, inline or a block with a set height');
+    var seg = segControl('Vertical alignment', [
+      { v: 'top', icon: IC.vTop, tip: 'Align top' },
+      { v: 'middle', icon: IC.vMid, tip: 'Align middle' },
+      { v: 'bottom', icon: IC.vBot, tip: 'Align bottom' },
+    ], vAlignValue(mode), function (v) { setTimeout(function () { setVAlign(mode, v); }, 0); }, true);
+    row.appendChild(seg);
+    cell.appendChild(row);
+    S.refreshers.push(function () { if (mode) setSeg(seg, vAlignValue(mode)); });
+  }
+
+  // Text styles used on the page (Figma's styles button): pick one to copy it.
+  function pageTextStyles() {
+    var seen = {}, out = [];
+    var nodes = document.body ? document.body.querySelectorAll('h1,h2,h3,h4,h5,h6,p,li,a,button,label,small,strong,blockquote,figcaption,td,th,span') : [];
+    for (var i = 0, n = 0; i < nodes.length && n < 800; i++) {
+      var nd = nodes[i];
+      if (root.contains(nd) || !(nd.textContent || '').trim()) continue;
+      n++;
+      var c = cs(nd);
+      if (!c || c.display === 'none') continue;
+      var st = { 'font-family': c.fontFamily, 'font-size': c.fontSize, 'font-weight': c.fontWeight, 'line-height': c.lineHeight, 'letter-spacing': c.letterSpacing };
+      var key = [firstFamily(st['font-family']), st['font-size'], st['font-weight'], st['line-height'], st['letter-spacing']].join('|');
+      if (!seen[key]) { seen[key] = { n: 0, tag: nd.tagName.toLowerCase(), st: st, key: key }; out.push(seen[key]); }
+      seen[key].n++;
+    }
+    out.sort(function (x, y) { return parseFloat(y.st['font-size']) - parseFloat(x.st['font-size']) || y.n - x.n; });
+    return out.slice(0, 12);
+  }
+
+  function textStylesMenu(btn) {
+    var list = pageTextStyles();
+    var mine = [firstFamily(cur('font-family')), cur('font-size'), cur('font-weight'), cur('line-height'), cur('letter-spacing')].join('|');
+    popMenu(btn, list.map(function (s) {
+      var lh = s.st['line-height'] === 'normal' ? 'Auto' : fmtNum(parseFloat(s.st['line-height']));
+      return { value: s, on: s.key === mine, label: firstFamily(s.st['font-family']) + ' ' + weightName(s.st['font-weight']) + ' \u00b7 ' + fmtNum(parseFloat(s.st['font-size'])) + '/' + lh, hint: s.tag };
+    }), function (s) { writeMany(s.st); }, { alignRight: true, label: 'Text styles', title: 'Text styles on this page' });
+  }
+
+  function typographySection() {
+    var stylesBtn = iconBtn(IC.styles, 'Text styles on this page', undefined, function () { textStylesMenu(stylesBtn); });
+    var g = section('type', 'Typography', [stylesBtn]);
+    textRow(g);
+    fontPicker(g);
+    var wf = makeField({ props: ['font-weight'], title: 'Font weight', kind: 'select', col: 1, optLabel: weightName,
+      options: fontWeights().map(function (w) { return [String(w), WEIGHTS[w]]; }) });
+    g.appendChild(wf);
+    var sizeCell = makeField({ props: ['font-size'], label: IC.sizeL, tip: 'Font size', title: 'font-size', units: ['px', 'rem'], min: 0, col: 2 });
+    g.appendChild(sizeCell);
+    var sf = S.fields[S.fields.length - 1];
+    var caret = el('button', 'pp-tune-caret pp-tune-caret-btn', IC.caretS);
+    caret.type = 'button';
+    caret.setAttribute('aria-label', 'Font sizes');
+    caret.setAttribute('data-tip', 'Font sizes');
+    caret.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var now = parseFloat(readComputed(S.sel, 'font-size'));
+      popMenu(caret, FONT_SIZES.map(function (n) { return { value: n, label: String(n), on: Math.abs(now - n) < 0.01 }; }), function (n) {
+        beginEdit();
+        writeField(sf, sf.unit === 'rem' ? fmtNum(n / rootFontSize()) + 'rem' : n + 'px');
+        afterChange();
+      }, { alignRight: true, label: 'Font sizes' });
+    });
+    sf.row.insertBefore(caret, sf.dot);
+
+    captions(g, 'Line height', 'Letter spacing');
+    g.appendChild(makeField({ props: ['line-height'], label: IC.leadingL, tip: 'Line height', title: 'line-height', units: ['%', 'px', ''], unit: '%', min: 0, col: 1,
+      display: function () { return cur('line-height') === 'normal' ? { text: 'Auto' } : null; },
+      commit: function (f, text) {
+        if (!/^auto$/i.test(text)) return false;
+        beginEdit(); writeField(f, 'normal'); afterChange();
+        return true;
+      } }));
+    g.appendChild(makeField({ props: ['letter-spacing'], label: IC.trackingL, tip: 'Letter spacing', title: 'letter-spacing', units: ['%', 'px'], unit: '%', emPct: true, col: 2,
+      commit: function (f, text) {
+        var m = /^(-?\d*\.?\d+)\s*%$/.exec(text);
+        if (!m) return false;
+        beginEdit(); writeField(f, round(parseFloat(m[1]) / 100, 4) + 'em'); afterChange();
+        return true;
+      } }));
+
+    captions(g, 'Alignment');
+    g.appendChild(makeField({ props: ['text-align'], label: '', title: 'text-align', kind: 'seg', col: 1, stretch: true, cls: 'pp-tune-segcell', options: [
+      { v: 'left', icon: IC.alignLeft, tip: 'Align left' }, { v: 'center', icon: IC.alignCenter, tip: 'Align center' },
+      { v: 'right', icon: IC.alignRight, tip: 'Align right' }] }));
+    vAlignCell(g);
+    var det = iconBtn(IC.sliders, S.typeDetails ? 'Hide type details' : 'Type details', !!S.typeDetails, function () {
+      S.typeDetails = !S.typeDetails;
+      renderPanel();
+    });
+    det.classList.add('pp-tune-c3', 'pp-tune-sq');
+    g.appendChild(det);
+    if (S.typeDetails) {
+      captions(g, 'Case', 'Decoration');
+      g.appendChild(makeField({ props: ['text-transform'], title: 'Case (text-transform)', kind: 'select', col: 1,
+        options: [['none', 'As typed'], ['uppercase', 'Uppercase'], ['lowercase', 'Lowercase'], ['capitalize', 'Title case']] }));
+      g.appendChild(makeField({ props: ['text-decoration-line'], title: 'Decoration (text-decoration-line)', kind: 'select', col: 2,
+        options: [['none', 'None'], ['underline', 'Underline'], ['line-through', 'Strikethrough'], ['overline', 'Overline']] }));
+    }
+    captions(g, 'Color');
+    paintRow(g, 'color', { title: 'Text color' });
+    return g;
+  }
+
+  /* ── Paint rows (Fill, Stroke, text color) ─────────────── */
+  // [swatch HEX | opacity %] [eye] [−]. The eye previews the paint as
+  // transparent and remembers it; − removes the paint.
+  var paintHid = new WeakMap(); // node -> { prop: { prev, shown } }
+
+  function paintHidden(prop) {
+    var m = paintHid.get(S.sel);
+    var h = m && m[prop];
+    if (!h) return null;
+    var it = itemFor(S.sel);
+    if (!it || !it.props[prop] || it.props[prop].to !== 'transparent') { delete m[prop]; return null; }
+    return h;
+  }
+
+  function paintColor(prop) {
+    var h = paintHidden(prop);
+    return parseColor(h ? h.shown : readComputed(S.sel, prop));
+  }
+
+  function paintOn(prop) {
+    if (paintHidden(prop)) return true;
+    var v = readComputed(S.sel, prop);
+    var c = parseColor(v);
+    return c ? c.a > 0 : !!v && v !== 'transparent';
+  }
+
+  function paintHex(prop) {
+    var it = itemFor(S.sel);
+    var to = it && it.props[prop] && !paintHidden(prop) ? it.props[prop].to : '';
+    var vm = /^var\((--[\w-]+)/.exec(to);
+    if (vm) return vm[1];
+    var c = paintColor(prop);
+    if (!c) return readComputed(S.sel, prop);
+    return (hex2(c.r) + hex2(c.g) + hex2(c.b)).toUpperCase();
+  }
+
+  function togglePaint(prop) {
+    var node = S.sel;
+    var h = paintHidden(prop);
+    var m = paintHid.get(node) || {};
+    paintHid.set(node, m);
+    beginEdit();
+    if (h) {
+      delete m[prop];
+      if (h.prev === null) resetProp(node, prop); else setValue(node, prop, h.prev);
+    } else {
+      var it = itemFor(node);
+      m[prop] = { prev: it && it.props[prop] ? it.props[prop].to : null, shown: readComputed(node, prop) };
+      setValue(node, prop, 'transparent');
+    }
+    afterChange();
+    renderPanel();
+  }
+
+  function paintRow(grid, prop, opts) {
+    var hid = paintHidden(prop);
+    var icons = !!(opts.eye || opts.onRemove);
+    var line = el('div', 'pp-tune-paintline ' + (icons ? 'pp-tune-c123' : 'pp-tune-c12') + (hid ? ' pp-tune-paint-off' : ''));
+    var box = el('div', 'pp-tune-paint');
+    var hexCell = makeField({ props: [prop], kind: 'color', title: opts.title, label: '', inputCls: 'pp-tune-mono', cls: 'pp-tune-paint-hex',
+      display: function () { return { text: paintHex(prop) }; },
+      commit: function (f, text) {
+        var h = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(text);
+        if (!h) return false;
+        var hex = h[1].length === 3 ? h[1].replace(/./g, '$&$&') : h[1];
+        var c = paintColor(prop);
+        var a = c && c.a > 0 ? c.a : 1;
+        beginEdit();
+        var pm = paintHid.get(S.sel);
+        if (pm) delete pm[prop];
+        writeField(f, '#' + hex.toLowerCase() + (a < 1 ? hex2(a * 255) : ''));
+        afterChange();
+        return true;
+      } });
+    var hf = S.fields[S.fields.length - 1];
+    var alphaCell = makeField({ props: [prop], key: prop + ':alpha', kind: 'num', title: opts.title + ' opacity', label: '', suffix: '%', min: 0, max: 100, step: 1, cls: 'pp-tune-paint-alpha',
+      display: function () { var c = paintColor(prop); return { text: c ? fmtNum(round(c.a * 100, 0)) : '100' }; },
+      toValue: function (n) {
+        var c = paintColor(prop) || { r: 0, g: 0, b: 0 };
+        var a = Math.max(0, Math.min(100, n)) / 100;
+        var pm = paintHid.get(S.sel);
+        if (pm) delete pm[prop];
+        return a >= 1 ? '#' + hex2(c.r) + hex2(c.g) + hex2(c.b) : 'rgb(' + c.r + ' ' + c.g + ' ' + c.b + ' / ' + round(a, 2) + ')';
+      } });
+    box.appendChild(hexCell);
+    box.appendChild(el('span', 'pp-tune-paint-div'));
+    box.appendChild(alphaCell);
+    line.appendChild(box);
+    if (opts.eye) {
+      var eb = iconBtn(hid ? IC.eyeOff : IC.eye, hid ? 'Show ' + opts.title.toLowerCase() : 'Hide ' + opts.title.toLowerCase(), !!hid, function () { togglePaint(prop); });
+      eb.classList.add('pp-tune-sq');
+      line.appendChild(eb);
+    }
+    if (opts.onRemove) {
+      var rb = iconBtn(IC.minusH, 'Remove ' + opts.title.toLowerCase(), undefined, opts.onRemove);
+      rb.classList.add('pp-tune-sq');
+      line.appendChild(rb);
+    }
+    grid.appendChild(line);
+    // Hints (tokens, Tailwind) and the variable list sit below the row.
+    var extra = el('div', 'pp-tune-c123 pp-tune-paint-extra');
+    if (hf.hintEl) extra.appendChild(hf.hintEl);
+    var af = S.fields[S.fields.length - 1];
+    if (af.hintEl) { af.hintEl.remove(); af.hintEl = null; }
+    hf.varsHost = extra;
+    grid.appendChild(extra);
+    // The section's styles button opens this field's variable list.
+    if (hf.varsBtn) hf.varsBtn.classList.add('pp-hidden');
+    return hf;
+  }
+
+  function stylesButton(getField, title) {
+    if (!(scanTokens().color || []).length) return null;
+    var b = iconBtn(IC.styles, title, undefined, function () {
+      var f = getField();
+      if (f && f.varsBtn) {
+        f.varsBtn.click();
+        b.setAttribute('aria-pressed', S.varsOpen[f.key] ? 'true' : 'false');
+        b.classList.toggle('pp-tune-ibtn-on', !!S.varsOpen[f.key]);
+      }
+    });
+    return b;
+  }
+
+  function fillSection() {
+    var on = paintOn('background-color');
+    var f = null;
+    var acts = [];
+    var sb = on ? stylesButton(function () { return f; }, 'Color variables') : null;
+    if (sb) acts.push(sb);
+    if (!on) acts.push(iconBtn(IC.plusH, 'Add fill', undefined, function () { writeMany({ 'background-color': '#ffffff' }); }));
+    var g = section('fill', 'Fill', acts);
+    if (on) {
+      f = paintRow(g, 'background-color', { title: 'Fill', eye: true, onRemove: function () {
+        var m = paintHid.get(S.sel);
+        if (m) delete m['background-color'];
+        writeMany({ 'background-color': 'transparent' });
+      } });
+      if (sb && S.varsOpen[f.key]) { sb.classList.add('pp-tune-ibtn-on'); sb.setAttribute('aria-pressed', 'true'); }
+    }
+  }
+
+  /* ── Stroke ────────────────────────────────────────────── */
+  // Inside = border (box-sizing: border-box, the usual web stroke);
+  // Center = outline + outline-offset: -weight/2; Outside = outline, offset 0.
+  var SIDES = ['top', 'right', 'bottom', 'left'];
+
+  function strokeState() {
+    var bw = 0;
+    SIDES.forEach(function (s) {
+      if (cur('border-' + s + '-style') !== 'none') bw = Math.max(bw, parseFloat(cur('border-' + s + '-width')) || 0);
+    });
+    if (bw > 0) return { kind: 'border', pos: 'inside', w: bw };
+    var ow = parseFloat(cur('outline-width')) || 0;
+    if (cur('outline-style') !== 'none' && ow > 0) return { kind: 'outline', pos: (parseFloat(cur('outline-offset')) || 0) < 0 ? 'center' : 'outside', w: ow };
+    return { kind: null };
+  }
+
+  function borderResets() {
+    var m = { 'border-width': null, 'border-color': null, 'box-sizing': null };
+    SIDES.forEach(function (s) { m['border-' + s + '-width'] = null; });
+    return m;
+  }
+
+  function addStroke() {
+    var m = { 'border-style': 'solid', 'border-width': '1px', 'border-color': '#000000' };
+    if (cur('box-sizing') !== 'border-box') m['box-sizing'] = 'border-box';
+    writeMany(m);
+  }
+
+  function removeStroke() {
+    var st = strokeState();
+    var m;
+    if (st.kind === 'border') { m = borderResets(); m['border-style'] = 'none'; }
+    else m = { 'outline-width': null, 'outline-color': null, 'outline-offset': null, 'outline-style': 'none' };
+    var pm = paintHid.get(S.sel);
+    if (pm) { delete pm['border-color']; delete pm['outline-color']; }
+    writeMany(m);
+  }
+
+  function setStrokePos(pos) {
+    var st = strokeState();
+    if (!st.kind || pos === st.pos) return;
+    var m;
+    if (st.kind === 'border') {
+      var bc = cur('border-top-color');
+      m = borderResets();
+      m['border-style'] = 'none';
+      m['outline-style'] = 'solid';
+      m['outline-width'] = st.w + 'px';
+      m['outline-color'] = bc;
+      m['outline-offset'] = pos === 'center' ? (-st.w / 2) + 'px' : '0px';
+    } else if (pos === 'inside') {
+      var oc = cur('outline-color');
+      m = { 'outline-width': null, 'outline-color': null, 'outline-offset': null, 'outline-style': 'none',
+        'border-style': 'solid', 'border-width': st.w + 'px', 'border-color': oc };
+      if (cur('box-sizing') !== 'border-box') m['box-sizing'] = 'border-box';
+    } else {
+      m = { 'outline-offset': pos === 'center' ? (-st.w / 2) + 'px' : '0px' };
+    }
+    writeMany(m);
+  }
+
+  function strokeSection() {
+    var st = strokeState();
+    var f = null;
+    var acts = [];
+    var sb = st.kind ? stylesButton(function () { return f; }, 'Color variables') : null;
+    if (sb) acts.push(sb);
+    if (!st.kind) acts.push(iconBtn(IC.plusH, 'Add stroke', undefined, addStroke));
+    var g = section('stroke', 'Stroke', acts);
+    if (!st.kind) return;
+    var cprop = st.kind === 'border' ? 'border-color' : 'outline-color';
+    f = paintRow(g, cprop, { title: 'Stroke', eye: true, onRemove: removeStroke });
+    if (sb && S.varsOpen[f.key]) { sb.classList.add('pp-tune-ibtn-on'); sb.setAttribute('aria-pressed', 'true'); }
+    captions(g, 'Position', 'Weight');
+    selectCell(g, 'pp-tune-c1', 'Stroke position', [['inside', 'Inside'], ['center', 'Center'], ['outside', 'Outside']], st.pos, function (v) {
+      setTimeout(function () { setStrokePos(v); }, 0);
+    });
+    var border = st.kind === 'border';
+    g.appendChild(makeField({ props: [border ? 'border-width' : 'outline-width'], label: IC.weightL, tip: 'Stroke weight', title: border ? 'border-width' : 'outline-width', units: ['px'], min: 0, col: 2,
+      display: border ? function () {
+        var v = SIDES.map(function (s) { return cur('border-' + s + '-width'); });
+        return v.some(function (x) { return x !== v[0]; }) ? { mixed: true } : null;
+      } : null,
+      onWrite: border ? null : function (fw, value) {
+        if (value !== null && strokeState().pos === 'center') setValue(S.sel, 'outline-offset', (-(parseFloat(value) || 0) / 2) + 'px');
+      } }));
+    var sides = iconBtn(IC.sliders, border ? 'Individual sides' : 'Individual sides need Inside (border)', border && !!S.strokeSides, function () {
+      if (!border) return;
+      S.strokeSides = !S.strokeSides;
+      renderPanel();
+    });
+    sides.classList.add('pp-tune-c3', 'pp-tune-sq');
+    if (!border) sides.classList.add('pp-tune-ibtn-off');
+    g.appendChild(sides);
+    if (border && S.strokeSides) {
+      [['left', IC.padL, 1], ['top', IC.padT, 2], ['right', IC.padR, 1], ['bottom', IC.padB, 2]].forEach(function (d) {
+        g.appendChild(makeField({ props: ['border-' + d[0] + '-width'], label: d[1], tip: d[0].charAt(0).toUpperCase() + d[0].slice(1) + ' stroke', title: 'border-' + d[0] + '-width', units: ['px'], min: 0, col: d[2] }));
+      });
+    }
+  }
+
+  /* ── Appearance ────────────────────────────────────────── */
+  var CORNERS = [['top-left', IC.rTL, 'Top left'], ['top-right', IC.rTR, 'Top right'], ['bottom-left', IC.rBL, 'Bottom left'], ['bottom-right', IC.rBR, 'Bottom right']];
+
+  function appearanceSection() {
+    var node = S.sel;
+    var hidden = cur('visibility') === 'hidden';
+    var it = itemFor(node);
+    var blend = S.blendOpen || !!(it && it.props['mix-blend-mode']) || cur('mix-blend-mode') !== 'normal';
+    var eyeB = iconBtn(hidden ? IC.eyeOff : IC.eye, hidden ? 'Show element' : 'Hide element', hidden, function () {
+      writeMany({ visibility: hidden ? 'visible' : 'hidden' });
+    });
+    var dropB = iconBtn(IC.drop, blend ? 'Hide blend mode' : 'Blend mode', blend, function () {
+      S.blendOpen = !blend;
+      renderPanel();
+    });
+    var g = section('appearance', 'Appearance', [eyeB, dropB]);
+    captions(g, 'Opacity', 'Corner radius');
+    g.appendChild(makeField({ props: ['opacity'], label: IC.checker, tip: 'Opacity', title: 'opacity', kind: 'num', scale: 100, suffix: '%', step: 1, min: 0, max: 100, col: 1 }));
+    var rad = CORNERS.map(function (c) { return cur('border-' + c[0] + '-radius'); });
+    var same = rad.every(function (v) { return v === rad[0]; });
+    if (S.linked.radius === undefined) S.linked.radius = same;
+    g.appendChild(makeField({ props: ['border-radius'], label: IC.radiusL, tip: 'Corner radius', title: 'border-radius', units: ['px', 'rem', '%'], min: 0, col: 2,
+      display: function () {
+        var r = CORNERS.map(function (c) { return cur('border-' + c[0] + '-radius'); });
+        return r.every(function (v) { return v === r[0]; }) ? null : { mixed: true };
+      } }));
+    var ind = iconBtn(IC.sidesH, S.linked.radius ? 'Independent corners' : 'One radius for all corners', !S.linked.radius, function () {
+      S.linked.radius = !S.linked.radius;
+      renderPanel();
+    });
+    ind.classList.add('pp-tune-c3', 'pp-tune-sq');
+    g.appendChild(ind);
+    if (!S.linked.radius) {
+      CORNERS.forEach(function (c, i) {
+        g.appendChild(makeField({ props: ['border-' + c[0] + '-radius'], label: c[1], tip: c[2] + ' radius', title: 'border-' + c[0] + '-radius', units: ['px', 'rem', '%'], min: 0, col: (i % 2) + 1 }));
+      });
+    }
+    if (blend) {
+      captions(g, 'Blend mode');
+      g.appendChild(makeField({ props: ['mix-blend-mode'], title: 'Blend mode (mix-blend-mode)', kind: 'select', full: true,
+        options: ['normal', 'multiply', 'screen', 'overlay', 'darken', 'lighten', 'color-dodge', 'color-burn', 'hard-light', 'soft-light', 'difference', 'exclusion', 'hue', 'saturation', 'color', 'luminosity'].map(function (v) {
+          return [v, v.charAt(0).toUpperCase() + v.slice(1).replace(/-/g, ' ')];
+        }) }));
+    }
+    captions(g, 'Shadow');
+    g.appendChild(makeField({ props: ['box-shadow'], label: IC.shadowL, tip: 'Drop shadow', title: 'box-shadow', kind: 'text', full: true, list: 'pp-tune-shadows' }));
+  }
+
+  function clipControl(grid, full) {
+    var clipped = /^(hidden|clip)$/.test(cur('overflow'));
+    var cell = el('div', 'pp-tune-cell' + (full ? ' pp-tune-full' : ''));
+    var btn = el('button', 'pp-tune-check' + (clipped ? ' pp-tune-check-on' : ''));
+    btn.type = 'button';
+    btn.setAttribute('role', 'checkbox');
+    btn.setAttribute('aria-checked', clipped ? 'true' : 'false');
+    btn.innerHTML = '<span class="pp-tune-check-box">' + (clipped ? IC.check : '') + '</span><span class="pp-tune-check-lbl">Clip content</span>';
+    btn.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var next = btn.getAttribute('aria-checked') !== 'true';
+      writeMany({ overflow: next ? 'hidden' : 'visible' });
+    });
+    cell.appendChild(btn);
+    grid.appendChild(cell);
   }
 
   /* ── CSS property search ───────────────────────────────── */
@@ -2814,9 +3790,14 @@
 
   // Rows for properties added through the search, plus any other changed
   // property the fixed controls don't cover (so nothing edited stays hidden).
-  function propExtras(grid, group) {
+  function propExtras(grid, group, noSearch) {
     var node = S.sel;
-    var known = { 'border-style': 1, 'display': 1, 'flex-direction': 1, 'flex-wrap': 1, 'justify-content': 1, 'align-items': 1, 'justify-items': 1 };
+    var known = { 'border-style': 1, 'display': 1, 'flex-direction': 1, 'flex-wrap': 1, 'justify-content': 1, 'align-items': 1, 'justify-items': 1,
+      'visibility': 1, 'vertical-align': 1, 'box-sizing': 1, 'outline-style': 1, 'outline-offset': 1, 'outline-width': 1, 'outline-color': 1,
+      'border-width': 1, 'border-color': 1, 'border-radius': 1, 'mix-blend-mode': 1, 'gap': 1, 'row-gap': 1, 'column-gap': 1,
+      'grid-template-columns': 1, 'grid-template-rows': 1 };
+    ['top', 'right', 'bottom', 'left'].forEach(function (s) { known['border-' + s + '-width'] = 1; });
+    ['top-left', 'top-right', 'bottom-left', 'bottom-right'].forEach(function (s) { known['border-' + s + '-radius'] = 1; });
     S.fields.forEach(function (f) { f.props.forEach(function (p) { known[p] = 1; }); });
     var it = itemFor(node);
     var l = extraList(node);
@@ -2825,7 +3806,7 @@
     var taken = {};
     Object.keys(known).forEach(function (p) { taken[p] = 1; });
     l.forEach(function (p) { taken[p] = 1; });
-    propSearch(grid, group, taken);
+    if (!noSearch) propSearch(grid, group, taken);
   }
 
   function renderPanel() {
@@ -2836,65 +3817,43 @@
     S.fields.forEach(function (f) { if (f.input === document.activeElement) focusKey = f.key; });
     if (S.focusProp) { focusKey = S.focusProp; S.focusProp = null; }
     S.fields = [];
+    // Removing a focused input fires blur: that must not commit a stale value.
+    S.rendering = true;
     body.innerHTML = '';
+    S.rendering = false;
     var c = cs(node) || {};
     var flow = flowOf();
     setHead();
 
-    // Layout (auto layout): flow, alignment + gap, padding, margin.
-    var g = section('layout', 'Layout');
-    flowControl(g);
-    if (flow !== 'block') {
-      alignControl(g);
-      var side = el('div', 'pp-tune-cell pp-tune-stack');
-      side.appendChild(makeField({ props: ['gap'], label: IC.gap, title: 'gap', units: ['px', 'rem'], min: 0, box: 'gap' }));
-      if (flow === 'grid') side.appendChild(makeField({ props: ['grid-template-columns'], key: 'grid-template-columns', label: IC.cols, title: 'grid columns', kind: 'cols', step: 1, min: 1 }));
-      else side.appendChild(makeField({ props: ['justify-content'], label: IC.dist, title: 'justify-content', kind: 'select', options: ['normal', 'flex-start', 'center', 'flex-end', 'space-between', 'space-around', 'space-evenly'] }));
-      g.appendChild(side);
-    }
-    spacingGroup(g, 'padding', 'Padding');
-    spacingGroup(g, 'margin', 'Margin');
+    // Figma UI3-style sections: Auto layout, Position, Typography,
+    // Appearance, Fill, Stroke (+ CSS for non-text elements).
+    closeMenu();
+    S.refreshers = [];
+    autoLayoutSection();
 
     // Position: only for positioned elements.
     if (c.position && c.position !== 'static') {
-      g = section('position', 'Position');
+      var g = section('position', 'Position');
       g.appendChild(makeField({ props: ['position'], label: IC.pin, title: 'position', kind: 'select', full: true, options: ['static', 'relative', 'absolute', 'fixed', 'sticky'] }));
-      g.appendChild(makeField({ props: ['left'], label: 'X', title: 'left', units: ['px', 'rem', '%'] }));
-      g.appendChild(makeField({ props: ['top'], label: 'Y', title: 'top', units: ['px', 'rem', '%'] }));
-      g.appendChild(makeField({ props: ['right'], label: 'R', title: 'right', units: ['px', 'rem', '%'] }));
-      g.appendChild(makeField({ props: ['bottom'], label: 'B', title: 'bottom', units: ['px', 'rem', '%'] }));
-      g.appendChild(makeField({ props: ['z-index'], label: 'Z', title: 'z-index', kind: 'num', step: 1 }));
+      g.appendChild(makeField({ props: ['left'], label: 'X', title: 'left', units: ['px', 'rem', '%'], col: 1 }));
+      g.appendChild(makeField({ props: ['top'], label: 'Y', title: 'top', units: ['px', 'rem', '%'], col: 2 }));
+      g.appendChild(makeField({ props: ['right'], label: 'R', title: 'right', units: ['px', 'rem', '%'], col: 1 }));
+      g.appendChild(makeField({ props: ['bottom'], label: 'B', title: 'bottom', units: ['px', 'rem', '%'], col: 2 }));
+      g.appendChild(makeField({ props: ['z-index'], label: 'Z', title: 'z-index', kind: 'num', step: 1, col: 1 }));
     }
 
-    // Typography (text elements), with the CSS property search at its end.
+    // Typography (text elements); type details hold the CSS property search.
     var texty = hasText(node);
     var typeGrid = null;
     S.textRow = null;
-    if (texty) {
-      g = typeGrid = section('type', 'Typography');
-      textRow(g);
-      fontPicker(g);
-      g.appendChild(makeField({ props: ['font-size'], label: IC.fontSize, title: 'font-size', units: ['px', 'rem'], min: 0 }));
-      g.appendChild(makeField({ props: ['font-weight'], label: IC.weight, title: 'font-weight', kind: 'select', options: ['100', '200', '300', '400', '500', '600', '700', '800', '900'] }));
-      g.appendChild(makeField({ props: ['line-height'], label: IC.leading, title: 'line-height', units: ['', 'px'], unit: '', min: 0 }));
-      g.appendChild(makeField({ props: ['letter-spacing'], label: IC.tracking, title: 'letter-spacing', units: ['px', 'em'] }));
-      g.appendChild(makeField({ props: ['text-align'], label: '', title: 'text-align', kind: 'seg', full: true, stretch: true, options: [
-        { v: 'left', icon: IC.alignLeft, tip: 'Align left' }, { v: 'center', icon: IC.alignCenter, tip: 'Align center' },
-        { v: 'right', icon: IC.alignRight, tip: 'Align right' }, { v: 'justify', icon: IC.alignJustify, tip: 'Justify' }] }));
-      g.appendChild(makeField({ props: ['color'], label: '', title: 'color', kind: 'color', full: true }));
-    }
+    if (texty) typeGrid = typographySection();
 
-    // Appearance: opacity, corner radius, fill, stroke, shadow.
-    g = section('appearance', 'Appearance');
-    g.appendChild(makeField({ props: ['opacity'], label: IC.opacity, title: 'opacity', kind: 'num', scale: 100, suffix: '%', step: 1, min: 0, max: 100, slider: true, full: true }));
-    g.appendChild(makeField({ props: ['border-radius'], label: IC.radius, title: 'border-radius', units: ['px', 'rem', '%'], min: 0 }));
-    g.appendChild(makeField({ props: ['background-color'], label: 'Fill', title: 'fill (background-color)', kind: 'color', full: true }));
-    g.appendChild(makeField({ props: ['border-color'], label: 'Stroke', title: 'stroke (border-color)', kind: 'color' }));
-    g.appendChild(makeField({ props: ['border-width'], label: IC.strokeW, title: 'stroke width (border-width)', units: ['px'], min: 0 }));
-    g.appendChild(makeField({ props: ['box-shadow'], label: IC.shadow, title: 'box-shadow (drop shadow)', kind: 'text', full: true, list: 'pp-tune-shadows' }));
+    appearanceSection();
+    fillSection();
+    strokeSection();
 
     // Properties for non-text elements; text elements get theirs in Typography.
-    if (typeGrid) propExtras(typeGrid, 'type');
+    if (typeGrid) propExtras(typeGrid, 'type', !S.typeDetails);
     else propExtras(section('css', 'CSS'), 'box');
 
     // Every change is one click from the agent: a quiet sticky row.
@@ -2917,15 +3876,9 @@
 
     updateFields();
     SIDE.body.scrollTop = scrollTop;
-    if (focusKey) S.fields.forEach(function (f) { if (f.key === focusKey && f.input && f.input.focus) f.input.focus(); });
+    if (focusKey) S.fields.forEach(function (f) { if (f.key === focusKey && f.input && f.input.focus) { f.input.focus(); f.editing = false; } });
   }
 
-  subEl.addEventListener('click', function (e) {
-    if (!S.sel) return;
-    e.stopPropagation();
-    var p = safe(function () { return core.selectParent(S.sel); }, null);
-    if (p) select(p);
-  });
   btnRemove.addEventListener('click', function (e) { e.stopPropagation(); removeSelected(); });
   // Keys typed into the panel never reach the page's own handlers.
   function stopKeys(e) { e.stopPropagation(); }
@@ -2981,17 +3934,83 @@
   function removeSelected() {
     var node = S.sel;
     if (!node || /^(HTML|BODY|HEAD)$/.test(node.tagName)) return false;
-    var parent = safe(function () { return core.selectParent(node); }, null);
+    var list = allSel().filter(function (n) { return n.isConnected && !/^(HTML|BODY|HEAD)$/.test(n.tagName); });
+    var parent = list.length === 1 ? safe(function () { return core.selectParent(node); }, null) : null;
     beginEdit();
-    var it = ensureItem(node);
-    it.removed = true;
-    setValue(node, 'display', 'none');
-    if (!it.props.display) { it.props.display = { from: 'block', to: 'none' }; applyProp(node, 'display', 'none'); }
+    S.noFan = true;
+    list.forEach(function (n) {
+      var it = ensureItem(n);
+      it.removed = true;
+      setValue1(n, 'display', 'none');
+      if (!it.props.display) { it.props.display = { from: 'block', to: 'none' }; applyProp(n, 'display', 'none'); }
+    });
+    S.noFan = false;
     afterChange();
     if (parent && parent !== node) select(parent); else deselect();
-    safe(function () { core.showToast('Element removed. \u2318Z to undo'); });
+    safe(function () { core.showToast((list.length > 1 ? list.length + ' elements removed. ' : 'Element removed. ') + MOD + 'Z to undo'); });
     return true;
   }
+
+  /* ── multi-select ──────────────────────────────────────── */
+  // Tag + class list, order-insensitive (Figma "Select matching layers"
+  // matches layers of the same kind and styling; on the web that is tag + classes).
+  function classesOf(n) {
+    var c = n.getAttribute && n.getAttribute('class');
+    return c ? c.trim().split(/\s+/).filter(function (x) { return x && !/^pp-/.test(x); }).sort() : [];
+  }
+  function sigOf(n) { return n.tagName.toLowerCase() + '|' + classesOf(n).join(' '); }
+  function shortSig(n) {
+    var cl = classesOf(n);
+    return n.tagName.toLowerCase() + (cl.length ? '.' + cl.slice(0, 2).join('.') + (cl.length > 2 ? '\u2026' : '') : '');
+  }
+
+  function setMulti(list) {
+    S.multi = list.filter(function (n) { return n && n !== S.sel && n.isConnected; });
+    S.multi = S.multi.filter(function (n, i) { return S.multi.indexOf(n) === i; });
+    renderPanel();
+    updateGeometry();
+  }
+
+  // Shift / Cmd / Ctrl + click: add or remove one element.
+  function toggleSel(node) {
+    if (!S.sel) { select(node); return; }
+    if (TE) endTextEdit();
+    if (node === S.sel) {
+      if (!S.multi.length) { deselect(); return; }
+      var next = S.multi[0], rest = S.multi.slice(1);
+      select(next);
+      setMulti(rest);
+      return;
+    }
+    var i = S.multi.indexOf(node);
+    if (i !== -1) { setMulti(S.multi.filter(function (n) { return n !== node; })); return; }
+    // An ancestor and its descendant cannot both be selected (Figma).
+    if (node.contains(S.sel) || S.sel.contains(node)) return;
+    setMulti(S.multi.filter(function (n) { return !node.contains(n) && !n.contains(node); }).concat([node]));
+  }
+
+  // Every element on the page with the selection's tag + classes. With a
+  // mixed selection, the union of each selected element's matches.
+  function selectMatching() {
+    if (!S.sel) return false;
+    var sigs = {};
+    allSel().forEach(function (n) { sigs[sigOf(n)] = true; });
+    var found = [];
+    Array.prototype.forEach.call(document.body.getElementsByTagName('*'), function (n) {
+      if (!sigs[sigOf(n)] || core.isOurUI(n) || core.isSkippable(n)) return;
+      if (n.closest && n.closest('#pinpoint-root')) return;
+      var c = cs(n);
+      if (c && c.display === 'none') return;
+      found.push(n);
+    });
+    // Drop nested matches so a parent and child are never both selected.
+    found = found.filter(function (n) { return !found.some(function (m) { return m !== n && m.contains(n); }); });
+    if (found.indexOf(S.sel) === -1) found.unshift(S.sel);
+    setMulti(found);
+    safe(function () { core.showToast(found.length > 1 ? found.length + ' matching elements selected' : 'No other matching elements'); });
+    return true;
+  }
+  btnMatch.addEventListener('click', function (e) { e.stopPropagation(); selectMatching(); });
 
   /* ── selection ─────────────────────────────────────────── */
   function select(node) {
@@ -3000,7 +4019,9 @@
     if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     var same = node === S.sel;
     S.sel = node;
+    S.multi = S.multi.filter(function (n) { return n !== node; });
     if (!same) {
+      S.multi = [];
       S.linked = {};
       S.boxMode = null;
       SIDE.body.scrollTop = 0;
@@ -3020,6 +4041,7 @@
     if (scrub) { scrub = null; document.documentElement.classList.remove('pp-tune-scrubbing'); }
     if (document.activeElement && panel.contains(document.activeElement)) document.activeElement.blur();
     S.sel = null;
+    S.multi = [];
     S.fields = [];
     S.boxMode = null;
     body.innerHTML = '';
@@ -3040,7 +4062,7 @@
     }
     var node = deepestAt(e.clientX, e.clientY);
     // No hover outline on the selection itself (it has its own frame).
-    if (!node || node === S.sel || !core.isHoverHighlightable(node)) {
+    if (!node || node === S.sel || S.multi.indexOf(node) !== -1 || !core.isHoverHighlightable(node)) {
       if (S.lastHover) { S.lastHover = null; core.hideOverlay(); }
       return;
     }
@@ -3069,7 +4091,9 @@
     e.preventDefault();
     e.stopPropagation();
     var node = deepestAt(e.clientX, e.clientY);
-    if (node && !core.isSkippable(node)) select(node);
+    if (!node || core.isSkippable(node)) { if (S.sel && !TE) deselect(); return; }
+    if (e.shiftKey || e.metaKey || e.ctrlKey) toggleSel(node);
+    else select(node);
   }
 
   // Tune targets the deepest element under the pointer (the text's own
@@ -3085,6 +4109,15 @@
     }
     return null;
   }
+
+  // Cmd/Ctrl+Alt+A: select matching (Figma's shortcut). Page focus only.
+  document.addEventListener('keydown', function (e) {
+    if (!S.sel || !S.on || TE || !core.isActive() || core.inputFocused()) return;
+    if (!(e.metaKey || e.ctrlKey) || !e.altKey || e.shiftKey || e.code !== 'KeyA') return;
+    e.preventDefault();
+    e.stopPropagation();
+    selectMatching();
+  }, true);
 
   // Alt+Up / Shift+Enter: parent. Alt+Down: first child. Page focus only.
   document.addEventListener('keydown', function (e) {
@@ -3109,8 +4142,7 @@
 
   function start() {
     if (S.on || !core.isActive()) return;
-    S.on = true;               // set first: stopping the other tools re-enters via the idle hook
-    safe(core.leaveCursor);
+    S.on = true;
     core.stopCommenting();
     core.stopPen();
     safe(core.hidePopover);
@@ -3143,8 +4175,8 @@
     btn.setAttribute('aria-pressed', 'false');
     btn.addEventListener('click', function (e) {
       e.stopPropagation();
-      start();
-      safe(core.expandSide);
+      if (S.on) { stop(); }
+      else { start(); safe(core.expandSide); }
     });
   }
   setHead();
@@ -3152,8 +4184,6 @@
   /* ── hooks called by content.js ────────────────────────── */
   core.register({
     onToolStart: function () { if (S.on) stop(); },
-    // Tune is the idle tool: on whenever comment / draw are off.
-    idle: function () { start(); return S.on || undefined; },
     activate: function () { applyAll(); syncWatch(); },
     deactivate: function () {
       stop();
@@ -3167,8 +4197,8 @@
         return removeSelected();
       }
       if (k === 't' && !e.shiftKey && !e.metaKey && !e.ctrlKey && !e.altKey) {
-        start();
-        safe(core.expandSide);
+        if (S.on) { stop(); }
+        else { start(); safe(core.expandSide); }
         return true;
       }
       return undefined;

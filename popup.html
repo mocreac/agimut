@@ -13,7 +13,7 @@
         <span class="title">Agimut</span>
       </div>
     </div>
-    <div class="badge">v1.6</div>
+    <div class="badge" id="version-badge">v1.10</div>
   </div>
   <div class="panel">
     <div class="row">
@@ -43,7 +43,6 @@
       <div class="setting-row">
         <div>
           <div class="label">Dark theme</div>
-          <div class="hint">Popup + overlay.</div>
         </div>
         <label class="switch">
           <input type="checkbox" id="theme-toggle" checked aria-label="Use dark theme">
@@ -52,11 +51,24 @@
       </div>
     </div>
     <div class="sep"></div>
+    <div class="control-block">
+      <div class="setting-row">
+        <div class="label">Theme color</div>
+        <div class="accent-picker" id="accent-group" role="radiogroup" aria-label="Theme color">
+          <button type="button" class="accent-swatch" data-accent="#f57a00" style="--sw:#f57a00" aria-label="Amber"></button>
+          <button type="button" class="accent-swatch" data-accent="#3b82f6" style="--sw:#3b82f6" aria-label="Blue"></button>
+          <button type="button" class="accent-swatch" data-accent="#8b5cf6" style="--sw:#8b5cf6" aria-label="Violet"></button>
+          <button type="button" class="accent-swatch" data-accent="#22c55e" style="--sw:#22c55e" aria-label="Green"></button>
+          <button type="button" class="accent-swatch" data-accent="#ec4899" style="--sw:#ec4899" aria-label="Pink"></button>
+          <button type="button" class="accent-swatch" data-accent="#a3a3a3" style="--sw:#a3a3a3" aria-label="Graphite"></button>
+        </div>
+      </div>
+    </div>
+    <div class="sep"></div>
     <div class="control-block control-block-position">
       <div class="position-layout">
         <div class="position-copy">
           <div class="label">Toolbar position</div>
-          <div class="hint">Pick a corner.</div>
         </div>
         <div class="position-picker" id="position-group" role="group" aria-label="Toolbar position" data-position="bottom-left">
           <div class="position-board" aria-hidden="true">
@@ -70,6 +82,31 @@
           <button type="button" class="position-zone position-zone-bottom-left" data-position-value="bottom-left" aria-label="Bottom left"></button>
           <button type="button" class="position-zone position-zone-bottom-right" data-position-value="bottom-right" aria-label="Bottom right"></button>
         </div>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="control-block">
+      <div class="setting-row">
+        <div>
+          <div class="label">Keyboard navigation</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="keynav-toggle" checked aria-label="Keyboard navigation">
+          <span class="slider"></span>
+        </label>
+      </div>
+    </div>
+    <div class="sep"></div>
+    <div class="control-block">
+      <div class="setting-row">
+        <div>
+          <div class="label">Clear after copy</div>
+          <div class="hint">Delete feedback after copying.</div>
+        </div>
+        <label class="switch">
+          <input type="checkbox" id="clearcopy-toggle" aria-label="Clear after copy">
+          <span class="slider"></span>
+        </label>
       </div>
     </div>
   </div>
