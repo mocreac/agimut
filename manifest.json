@@ -18,22 +18,63 @@
   },
   "background": {
     "service_worker": "background.js",
-    "scripts": ["background.js"]
+    "scripts": [
+      "background.js"
+    ]
   },
-  "permissions": ["storage", "activeTab"],
-  "host_permissions": ["http://127.0.0.1/*", "http://localhost/*", "https://fonts.googleapis.com/*", "https://fonts.gstatic.com/*"],
+  "permissions": [
+    "storage",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://fonts.googleapis.com/*",
+    "https://fonts.gstatic.com/*"
+  ],
   "content_scripts": [
     {
-      "matches": ["http://*/*", "https://*/*", "file:///*"],
-      "js": ["dist/agimut-ui.js", "content.js", "tune.js", "xray.js"],
-      "css": ["content.css"],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "dist/agimut-ui.js",
+        "content.js",
+        "tune.js",
+        "xray.js"
+      ],
+      "css": [
+        "content.css"
+      ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
+      "js": [
+        "freeze-main.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN",
+      "all_frames": false
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": ["private/*", "fonts/*"],
-      "matches": ["http://*/*", "https://*/*", "file:///*"],
+      "resources": [
+        "private/*",
+        "fonts/*"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*",
+        "file:///*"
+      ],
       "use_dynamic_url": false
     }
   ],

@@ -109,6 +109,10 @@ export const ICONS = {
   checkerboard: 'checkerboard',
   'circles-four': 'circles-four',
   list: 'list',
+  ignoreLayout: 'corners-in',
+  angle: 'angle',
+  wrapFrame: 'stack-plus',
+  unwrapFrame: 'stack-minus',
 };
 
 export const DEFAULT_SIZE = 16;

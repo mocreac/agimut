@@ -170,6 +170,26 @@
       <div class="demo-tile">Grid tile 3</div>
     </div>
 
+    <section class="nav-demo" id="nav-demo" aria-label="Nested layers demo" style="display:flex;flex-direction:column;gap:12px;margin-top:20px;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--surface);">
+      <div class="nav-demo-list" id="nav-list" style="display:flex;gap:12px;">
+        <div class="nav-pure-wrap" id="nav-pure-wrap" style="flex:1;">
+          <article class="nav-card" id="nav-card-1" style="padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--card);display:flex;flex-direction:column;gap:8px;">
+            <div class="nav-card-head" id="nav-card-head-1" style="display:flex;align-items:center;gap:8px;">
+              <div class="nav-badge" id="nav-badge-1" style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;background:rgba(249,115,22,0.16);color:#f97316;font-size:12px;"><span id="nav-badge-text">New</span></div>
+              <h3 class="nav-card-title" id="nav-title-1" style="margin:0;font-size:15px;">Nested Card One</h3>
+            </div>
+            <p class="nav-card-copy" id="nav-copy-1" style="margin:0;font-size:13px;opacity:0.75;">Double-click to drill down, then double-click again to edit text.</p>
+          </article>
+        </div>
+        <article class="nav-card" id="nav-card-2" style="flex:1;padding:12px;border:1px solid var(--border);border-radius:8px;background:var(--card);display:flex;flex-direction:column;gap:8px;">
+          <div class="nav-card-head" id="nav-card-head-2" style="display:flex;align-items:center;gap:8px;">
+            <h3 class="nav-card-title" id="nav-title-2" style="margin:0;font-size:15px;">Nested Card Two</h3>
+          </div>
+          <p class="nav-card-copy" id="nav-copy-2" style="margin:0;font-size:13px;opacity:0.75;">Sibling card for Tab and context-depth click testing.</p>
+        </article>
+      </div>
+    </section>
+
     <div class="popup-preview">
       <h3>Extension Popup (popup.html)</h3>
       <iframe class="popup-frame" id="popup-frame" src="/popup.html"></iframe>

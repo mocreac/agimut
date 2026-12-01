@@ -1,0 +1,21 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Freeze test</title><style>
+body{font:14px system-ui;padding:40px;display:grid;grid-template-columns:repeat(2,260px);gap:120px 60px}
+.tipwrap{position:relative;display:inline-block}.tip{display:none;position:absolute;top:100%;left:0;background:#222;color:#fff;padding:6px;border-radius:4px}
+.tipwrap:hover .tip{display:block}
+#menu{display:none;position:absolute;background:#fff;border:1px solid #ccc;padding:8px}
+#dd{position:relative}#dd.open #menu{display:block}
+#toast{position:fixed;bottom:20px;left:40px;background:#0a7;color:#fff;padding:8px 12px}
+[popover]{margin:0;top:220px;left:340px}
+#far{position:fixed;right:20px;bottom:20px}
+</style></head><body>
+<div class="tipwrap"><button id="tipbtn">CSS hover</button><div class="tip" id="tip">CSS tooltip</div></div>
+<div id="dd"><button id="ddbtn">JS dropdown</button><div id="menu">JS menu item</div></div>
+<div><button popovertarget="pop" id="popbtn">Native popover</button><div id="pop" popover>Native popover (auto)</div></div>
+<div><button id="toastbtn">Show toast</button></div>
+<button id="far">far away</button>
+<script>
+var dd=document.getElementById('dd');
+dd.addEventListener('mouseenter',()=>dd.classList.add('open'));
+dd.addEventListener('mouseleave',()=>dd.classList.remove('open'));
+document.getElementById('toastbtn').addEventListener('click',()=>{var t=document.createElement('div');t.id='toast';t.textContent='Toast (closes in 1.5s)';document.body.appendChild(t);setTimeout(()=>t.remove(),1500)});
+</script></body></html>

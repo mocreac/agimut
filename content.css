@@ -2276,8 +2276,10 @@ html.pp-commenting body * {
 }
 
 #pinpoint-root .pp-side-collapsed .pp-side-head,
+#pinpoint-root .pp-side-collapsed .pp-tune-crumbs,
 #pinpoint-root .pp-side-collapsed .pp-side-body,
 #pinpoint-root .pp-side-paused .pp-side-head,
+#pinpoint-root .pp-side-paused .pp-tune-crumbs,
 #pinpoint-root .pp-side-paused .pp-side-body {
   display: none;
 }
@@ -3468,6 +3470,233 @@ html.pp-tuning body [data-pp-text-edit="wrap"] {
 #pinpoint-root .pp-tune-field.pp-tune-flowrow {
   height: auto;
   padding: 4px;
+}
+
+/* ── Sizing (W/H dropdown + min/max indicator) ─────────── */
+#pinpoint-root .pp-tune-field.pp-tune-has-drop {
+  padding-right: 2px;
+}
+
+#pinpoint-root .pp-tune-drop {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 20px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-side-r3);
+  background: transparent;
+  color: var(--pp-text-soft);
+  cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-drop:hover,
+#pinpoint-root .pp-tune-drop.pp-tune-ibtn-open {
+  background: var(--pp-hover);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-has-bounds .pp-tune-label {
+  position: relative;
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-has-bounds .pp-tune-label::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  bottom: 2px;
+  height: 1.5px;
+  border-radius: 1px;
+  background: var(--pp-accent);
+  opacity: 0.8;
+}
+
+#pinpoint-root .pp-tune-minmax .pp-tune-label {
+  width: auto;
+  min-width: 36px;
+  padding: 0 4px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* ── Position (Alignment-to-parent bar + disabled X/Y) ─── */
+#pinpoint-root .pp-tune-albar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  padding: 2px;
+  border-radius: var(--pp-side-r2);
+  background: var(--pp-surface);
+  border: 1px solid var(--pp-border);
+}
+
+#pinpoint-root .pp-tune-albar-btn {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 22px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pp-side-r3);
+  background: transparent;
+  color: var(--pp-text-soft);
+  cursor: pointer !important;
+  transition: background var(--pp-duration) var(--pp-ease), color var(--pp-duration) var(--pp-ease), transform var(--pp-duration) var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-albar-btn:hover:not(:disabled) {
+  background: var(--pp-hover);
+  color: var(--pp-text);
+}
+
+#pinpoint-root .pp-tune-albar-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+#pinpoint-root .pp-tune-albar-btn:disabled {
+  opacity: 0.35;
+  cursor: default !important;
+}
+
+#pinpoint-root .pp-tune-albar-sep {
+  width: 1px;
+  height: 14px;
+  margin: 0 2px;
+  background: var(--pp-border);
+  flex-shrink: 0;
+}
+
+#pinpoint-root .pp-tune-disabled .pp-tune-field {
+  opacity: 0.65;
+  cursor: default !important;
+}
+
+#pinpoint-root .pp-tune-disabled .pp-tune-label,
+#pinpoint-root .pp-tune-disabled .pp-tune-input {
+  cursor: default !important;
+  pointer-events: none;
+}
+
+/* ── Canvas spacing handles (gap + padding) ────────────── */
+html.pp-tune-drag-h,
+html.pp-tune-drag-h * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
+
+html.pp-tune-drag-v,
+html.pp-tune-drag-v * {
+  cursor: ns-resize !important;
+  user-select: none !important;
+}
+
+#pinpoint-root .pp-tune-handles {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2147483643 !important;
+}
+
+#pinpoint-root .pp-tune-hstrip {
+  position: fixed;
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 100ms ease, opacity 100ms ease;
+}
+
+#pinpoint-root .pp-tune-hh {
+  cursor: ew-resize !important;
+}
+
+#pinpoint-root .pp-tune-hv {
+  cursor: ns-resize !important;
+}
+
+#pinpoint-root .pp-tune-hgap {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 3px, var(--pp-accent-border) 3px 4px),
+    var(--pp-accent-soft);
+  opacity: 0.42;
+}
+
+#pinpoint-root .pp-tune-hgap.pp-tune-hthin {
+  background: transparent;
+  opacity: 0.85;
+}
+
+#pinpoint-root .pp-tune-hpad {
+  background: transparent;
+}
+
+#pinpoint-root .pp-tune-hstrip:hover,
+#pinpoint-root .pp-tune-hstrip.pp-tune-hactive {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 3px, var(--pp-accent-border) 3px 4px),
+    var(--pp-accent-soft);
+  opacity: 0.92;
+}
+
+#pinpoint-root .pp-tune-hbar {
+  display: block;
+  border-radius: 999px;
+  background: var(--pp-accent);
+  opacity: 0.65;
+  pointer-events: none;
+  transition: opacity 100ms ease, transform 100ms ease;
+}
+
+#pinpoint-root .pp-tune-hh .pp-tune-hbar {
+  width: 2px;
+  height: 12px;
+}
+
+#pinpoint-root .pp-tune-hv .pp-tune-hbar {
+  width: 12px;
+  height: 2px;
+}
+
+#pinpoint-root .pp-tune-hpad .pp-tune-hbar {
+  opacity: 0;
+}
+
+#pinpoint-root .pp-tune-hstrip:hover .pp-tune-hbar,
+#pinpoint-root .pp-tune-hstrip.pp-tune-hactive .pp-tune-hbar {
+  opacity: 1;
+}
+
+#pinpoint-root .pp-tune-hval {
+  position: absolute;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  height: 17px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: var(--pp-accent);
+  color: #fff;
+  font-family: var(--pp-font-mono);
+  font-size: 11px;
+  font-weight: var(--pp-weight-strong);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow: var(--pp-shadow-soft);
+}
+
+#pinpoint-root .pp-tune-hstrip:hover .pp-tune-hval,
+#pinpoint-root .pp-tune-hstrip.pp-tune-hactive .pp-tune-hval {
+  display: flex;
 }
 
 /* ── UI SDK parts ───────────────────────────────────────── */
@@ -4813,4 +5042,149 @@ html.pp-xraying body * {
 
 #pinpoint-root .pp-tune-check:hover {
   background: transparent;
+}
+
+/* Figma-style layer path breadcrumb under sidebar header. */
+#pinpoint-root .pp-tune-crumbs {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 28px;
+  margin: 0 calc(var(--pp-side-pad) * -1);
+  padding: 4px var(--pp-side-pad);
+  border-bottom: 1px solid var(--pp-border);
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+#pinpoint-root .pp-tune-crumb {
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+  max-width: 112px;
+  height: 20px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--pp-side-r3, 4px);
+  background: transparent;
+  color: var(--pp-text-soft);
+  font-family: var(--pp-font-sans);
+  font-size: var(--pp-type-caption-size);
+  font-weight: var(--pp-weight-regular);
+  line-height: var(--pp-type-caption-lh);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer !important;
+  flex: 0 1 auto;
+  transition: background-color 120ms var(--pp-ease), color 120ms var(--pp-ease);
+}
+
+#pinpoint-root .pp-tune-crumb:first-child {
+  margin-left: -4px;
+}
+
+#pinpoint-root .pp-tune-crumb:hover,
+#pinpoint-root .pp-tune-crumb:focus-visible {
+  background: color-mix(in srgb, var(--pp-text) 10%, transparent);
+  color: var(--pp-text);
+  outline: none !important;
+}
+
+#pinpoint-root .pp-tune-crumb-cur {
+  color: var(--pp-text);
+  font-weight: var(--pp-weight-strong);
+  flex: 0 0 auto;
+  max-width: 148px;
+}
+
+#pinpoint-root .pp-tune-crumb-more {
+  flex: 0 0 auto;
+  max-width: none;
+  padding: 0 4px;
+}
+
+#pinpoint-root .pp-tune-crumb-sep {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  color: var(--pp-text-soft);
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Right-click "Select layer" context menu. */
+#pinpoint-root .pp-tune-menu {
+  animation: pp-tune-menu-in 120ms cubic-bezier(0.23, 1, 0.32, 1);
+  transform-origin: top left;
+}
+
+#pinpoint-root .pp-tune-layers {
+  min-width: 200px;
+  max-width: 300px;
+  max-height: 320px;
+}
+
+#pinpoint-root .pp-tune-layers .pp-tune-menu-item {
+  border-radius: var(--pp-radius-inner, 8px);
+  justify-content: flex-start;
+  gap: 8px;
+}
+
+#pinpoint-root .pp-tune-layers .pp-tune-menu-label {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#pinpoint-root .pp-tune-layers .pp-tune-menu-hint {
+  flex: none;
+  margin-left: auto;
+}
+
+@keyframes pp-tune-menu-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97) translateY(-2px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+/* Subtle GPU-only selection outline transition (no layout jumps). */
+#pinpoint-root .pp-tune-sel.pp-tune-sel-in {
+  animation: pp-tune-sel-in 130ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+@keyframes pp-tune-sel-in {
+  from {
+    opacity: 0.45;
+    transform: scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+#pinpoint-root.pp-tune-on .pp-overlay {
+  transition: opacity 100ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #pinpoint-root .pp-tune-sel.pp-tune-sel-in,
+  #pinpoint-root .pp-tune-menu {
+    animation: none !important;
+  }
+  #pinpoint-root.pp-tune-on .pp-overlay,
+  #pinpoint-root .pp-tune-crumb {
+    transition: none !important;
+  }
 }

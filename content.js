@@ -382,7 +382,7 @@
       barBtn('pp-btn-pen', 'Draw', 'P', tb.draw) +
     '</span>' +
     barBtn('pp-btn-xray', 'X-ray', 'G', tb.xray) +
-    barBtn('pp-btn-freeze', 'Freeze page', 'F', tb.freeze) +
+    barBtn('pp-btn-freeze', 'Freeze page: hover a popover, then press F', 'F', tb.freeze) +
     '<ui-toolbar-separator class="pp-bar-sep pp-sep-a"></ui-toolbar-separator>' +
     '<span class="pp-send-wrap">' +
       barBtn('pp-btn-copy', 'Copy prompt', 'A', tb.copy) +
@@ -6280,20 +6280,120 @@
     frozenSheet = null;
   }
 
+  // Pinned open UI: computed visibility frozen inline, restored exactly later.
+  var PIN_PROPS = ['display', 'visibility', 'opacity', 'transform', 'pointer-events'];
+  var OPEN_SEL = ':popover-open, [aria-expanded="true"], [role="tooltip"], [role="menu"], [role="dialog"], [role="listbox"], dialog[open]';
+  var frozenPins = [];
+  var frozenMedia = [];
+  var frozenAnimSheet = null;
+  var FREEZE_ANIM_CSS = ':not(#pinpoint-root):not(#pinpoint-root *), :not(#pinpoint-root *)::before, :not(#pinpoint-root *)::after' +
+    '{animation-play-state:paused!important;transition:none!important}';
+
+  function freezeCollect() {
+    var set = new Set();
+    var add = function (el) { if (el && el.nodeType === 1 && !isOurUI(el) && el !== document.documentElement && el !== document.body) set.add(el); };
+    var q = function (s) { try { document.querySelectorAll(s).forEach(add); } catch (err) { /* unsupported selector */ } };
+    q(':hover'); q(':focus-within'); q(':focus');
+    q(':popover-open'); q('[aria-expanded="true"]'); q('[role="tooltip"]'); q('[role="menu"]');
+    q('[role="dialog"]'); q('[role="listbox"]'); q('dialog[open]');
+    frozenMarked.forEach(add);
+    // Hover/focus UI usually lives in descendants (CSS tooltip) or aria-controls targets.
+    Array.from(set).forEach(function (el) {
+      if (el.matches(':hover, :focus-within')) el.querySelectorAll('*').forEach(function (c) {
+        var cs = getComputedStyle(c);
+        if (cs.display !== 'none' && cs.visibility !== 'hidden' && (cs.position === 'absolute' || cs.position === 'fixed')) add(c);
+      });
+      var ids = (el.getAttribute('aria-controls') || '') + ' ' + (el.getAttribute('aria-owns') || '');
+      ids.split(/\s+/).forEach(function (id) { if (id) add(document.getElementById(id)); });
+    });
+    return Array.from(set);
+  }
+
+  function freezePin() {
+    frozenPins = freezeCollect().map(function (el) {
+      var cs = getComputedStyle(el);
+      var vals = PIN_PROPS.map(function (p) { return cs.getPropertyValue(p); });
+      return { el: el, vals: vals, had: el.hasAttribute('style'),
+        prev: PIN_PROPS.map(function (p) { return [el.style.getPropertyValue(p), el.style.getPropertyPriority(p)]; }),
+        open: el.matches(':popover-open') };
+    });
+    frozenPins.forEach(function (p) {
+      PIN_PROPS.forEach(function (prop, i) { p.el.style.setProperty(prop, p.vals[i], 'important'); });
+    });
+  }
+  function unfreezePin() {
+    frozenPins.forEach(function (p) {
+      PIN_PROPS.forEach(function (prop, i) {
+        if (p.prev[i][0]) p.el.style.setProperty(prop, p.prev[i][0], p.prev[i][1]);
+        else p.el.style.removeProperty(prop);
+      });
+      if (!p.had && !p.el.getAttribute('style')) p.el.removeAttribute('style');
+    });
+    frozenPins = [];
+  }
+  // Native popover light dismiss / Esc bypass hidePopover: reopen on toggle.
+  function freezeToggle(e) {
+    if (!frozen || e.newState !== 'closed') return;
+    var el = e.target;
+    if (frozenPins.some(function (p) { return p.el === el && p.open; })) {
+      try { el.showPopover(); } catch (err) { /* removed */ }
+    }
+  }
+  function freezeCancel(e) { if (frozen && isPageNode(e.target)) e.preventDefault(); }
+
+  function freezeMedia(on) {
+    if (on) {
+      frozenMedia = Array.from(document.querySelectorAll('video, audio')).filter(function (m) { return !m.paused; });
+      frozenMedia.forEach(function (m) { try { m.pause(); } catch (err) { /* */ } });
+      try { document.getAnimations().forEach(function (a) {
+        var t = a.effect && a.effect.target;
+        if (a.playState === 'running' && !(t && isOurUI(t))) { a.pause(); frozenMedia.push({ anim: a }); }
+      }); } catch (err) { /* */ }
+    } else {
+      frozenMedia.forEach(function (m) {
+        try { if (m.anim) m.anim.play(); else { var p = m.play(); if (p && p.catch) p.catch(function () {}); } } catch (err) { /* */ }
+      });
+      frozenMedia = [];
+    }
+  }
+
+  function freezeAnim(on) {
+    if (on) {
+      try {
+        frozenAnimSheet = new CSSStyleSheet();
+        frozenAnimSheet.replaceSync(FREEZE_ANIM_CSS);
+        document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).concat(frozenAnimSheet);
+      } catch (err) {
+        frozenAnimSheet = document.createElement('style');
+        frozenAnimSheet.textContent = FREEZE_ANIM_CSS;
+        (document.head || document.documentElement).appendChild(frozenAnimSheet);
+      }
+    } else if (frozenAnimSheet) {
+      if (frozenAnimSheet instanceof Element) frozenAnimSheet.remove();
+      else document.adoptedStyleSheets = Array.prototype.slice.call(document.adoptedStyleSheets).filter(function (s) { return s !== frozenAnimSheet; });
+      frozenAnimSheet = null;
+    }
+  }
+
   function setFrozen(on) {
     on = !!on;
     if (on === frozen) return;
     if (on && !active) return;
     frozen = on;
     btnFreeze.classList.toggle('pp-active-btn', on);
-    btnFreeze.setAttribute('data-tip', on ? 'Unfreeze page' : 'Freeze page');
+    btnFreeze.setAttribute('data-tip', on ? 'Unfreeze page' : 'Freeze page: hover a popover, then press F');
     btnFreeze.setAttribute('aria-label', on ? 'Unfreeze page' : 'Freeze page');
     btnFreeze.setAttribute('aria-pressed', on ? 'true' : 'false');
     var act = on ? 'addEventListener' : 'removeEventListener';
     FREEZE_LEAVE.forEach(function (t) { window[act](t, freezeLeave, true); root[act](t, freezeBubble); });
     FREEZE_PRESS.forEach(function (t) { document[act](t, freezePress, true); root[act](t, freezeBubble); });
-    if (on) freezeHover(); else unfreezeHover();
-    if (active) showToast(on ? 'Page frozen' : 'Page unfrozen');
+    document[act]('toggle', freezeToggle, true);
+    document[act]('cancel', freezeCancel, true);
+    // Main world (freeze-main.js): page timers, listeners, popover/dialog hide.
+    try { document.dispatchEvent(new CustomEvent('agimut:freeze', { detail: on })); } catch (err) { /* */ }
+    if (on) { freezeHover(); freezePin(); freezeAnim(true); freezeMedia(true); }
+    else { freezeMedia(false); freezeAnim(false); unfreezePin(); unfreezeHover(); }
+    if (active) showToast(on ? 'Page frozen. F to unfreeze' : 'Page unfrozen');
   }
 
   btnFreeze.addEventListener('click', function (e) {
